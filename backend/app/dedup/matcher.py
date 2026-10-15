@@ -1,0 +1,149 @@
+"""Сравнение двух объявлений: одна это вакансия или нет.
+
+Порядок проверок — от дешёвых «жёстких» запретов к fuzzy-сравнению:
+1. разные источники (внутри одного источника не склеиваем: одинаковые объявления
+   там обычно означают разные точки — 10 магазинов одной сети);
+2. ИНН не противоречат, работодатель и город совпадают (блокировка);
+3. грейды совместимы (junior ≠ senior);
+4. заголовки близки (token_sort_ratio по очищенным токенам, порог настраивается);
+5. зарплаты пересекаются с допуском, даты публикации не слишком далеко;
+6. если у обоих есть описания — они тоже похожи; итоговый балл = смесь заголовка и описания.
+"""
+
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from rapidfuzz import fuzz
+
+from app.dedup.normalize import TitleFeatures, stem
+
+_WORD_RE = re.compile(r"[\w+#]+")
+
+
+@dataclass(frozen=True)
+class MatchConfig:
+    title_min: float = 88  # минимальная похожесть заголовков, 0–100
+    score_min: float = 85  # итоговый порог склейки
+    description_min: float = 45  # описания ниже — точно разные вакансии
+    description_min_len: int = 80  # короче — описание не учитываем
+    description_weight: float = 0.4
+    salary_tolerance: float = 0.15  # вилки должны пересекаться с допуском ±15 %
+    max_days_apart: int = 60
+
+
+DEFAULT_CONFIG = MatchConfig()
+
+
+@dataclass(frozen=True)
+class PostingView:
+    """Всё, что нужно матчеру об объявлении, без привязки к БД."""
+
+    source: str
+    employer_key: str
+    city_key: str
+    title: TitleFeatures
+    published_at: datetime
+    employer_inn: str | None = None
+    description_tokens: frozenset[str] = field(default_factory=frozenset)
+    description_len: int = 0
+    salary_rub: tuple[int | None, int | None] = (None, None)
+    id: int | None = None
+
+
+@dataclass(frozen=True)
+class MatchResult:
+    is_match: bool
+    score: float
+    reason: str  # почему нет (или «ok») — для отладки и тестов
+
+    @classmethod
+    def no(cls, reason: str, score: float = 0) -> "MatchResult":
+        return cls(False, score, reason)
+
+
+def description_tokens(text: str | None, limit: int = 3000) -> tuple[frozenset[str], int]:
+    if not text:
+        return frozenset(), 0
+    text = text[:limit].lower().replace("ё", "е")
+    tokens = frozenset(stem(t) for t in _WORD_RE.findall(text) if len(t) > 2)
+    return tokens, len(text)
+
+
+def _salary_compatible(
+    a: tuple[int | None, int | None], b: tuple[int | None, int | None], tol: float
+) -> bool:
+    def bounds(s: tuple[int | None, int | None]) -> tuple[int, int] | None:
+        lo, hi = s
+        if lo is None and hi is None:
+            return None
+        lo = lo if lo is not None else hi
+        hi = hi if hi is not None else lo
+        assert lo is not None and hi is not None
+        return min(lo, hi), max(lo, hi)
+
+    ra, rb = bounds(a), bounds(b)
+    if ra is None or rb is None:
+        return True  # у кого-то зарплата не указана — не повод разделять
+    return ra[0] * (1 - tol) <= rb[1] * (1 + tol) and rb[0] * (1 - tol) <= ra[1] * (1 + tol)
+
+
+def _title_score(a: TitleFeatures, b: TitleFeatures) -> float:
+    if not a.tokens or not b.tokens:
+        return 100.0 if a.tokens == b.tokens and a.grades == b.grades else 0.0
+    return float(fuzz.token_sort_ratio(a.text, b.text))
+
+
+def _description_score(a: frozenset[str], b: frozenset[str]) -> float:
+    """Доля общих слов от меньшего описания (сниппет hh — подмножество полного текста)."""
+    if not a or not b:
+        return 0.0
+    return 100.0 * len(a & b) / min(len(a), len(b))
+
+
+def compare(a: PostingView, b: PostingView, cfg: MatchConfig = DEFAULT_CONFIG) -> MatchResult:
+    if a.source == b.source:
+        return MatchResult.no("same_source")
+    if a.employer_inn and b.employer_inn and a.employer_inn != b.employer_inn:
+        return MatchResult.no("inn_conflict")
+    if not a.employer_key or a.employer_key != b.employer_key:
+        return MatchResult.no("employer")
+    if a.city_key != b.city_key:
+        return MatchResult.no("city")
+    if a.title.grades and b.title.grades and a.title.grades != b.title.grades:
+        return MatchResult.no("grade")
+
+    title = _title_score(a.title, b.title)
+    if title < cfg.title_min:
+        return MatchResult.no("title", title)
+    if not _salary_compatible(a.salary_rub, b.salary_rub, cfg.salary_tolerance):
+        return MatchResult.no("salary", title)
+    if abs((a.published_at - b.published_at).days) > cfg.max_days_apart:
+        return MatchResult.no("dates", title)
+
+    score = title
+    if min(a.description_len, b.description_len) >= cfg.description_min_len:
+        desc = _description_score(a.description_tokens, b.description_tokens)
+        if desc < cfg.description_min:
+            return MatchResult.no("description", desc)
+        score = (1 - cfg.description_weight) * title + cfg.description_weight * desc
+    if score < cfg.score_min:
+        return MatchResult.no("score", score)
+    return MatchResult(True, score, "ok")
+
+
+def compare_with_group(
+    candidate: PostingView, group: list[PostingView], cfg: MatchConfig = DEFAULT_CONFIG
+) -> MatchResult:
+    """Полная связность: новое объявление должно совпасть с КАЖДЫМ в группе.
+
+    Так группа не «уползает» цепочкой A≈B≈C при A≉C.
+    """
+    worst = MatchResult(True, 100.0, "ok")
+    for member in group:
+        result = compare(candidate, member, cfg)
+        if not result.is_match:
+            return result
+        if result.score < worst.score:
+            worst = result
+    return worst

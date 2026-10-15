@@ -1,0 +1,968 @@
+{
+ "_fixture_note": "items[0] — официальный пример из OpenAPI hh.ru; остальные — синтетические по схеме VacancyItem (живой ответ без токена получить нельзя: 403 captcha). Перезаписать скриптом scripts/record_fixtures.py после получения HH_APP_TOKEN.",
+ "items": [
+  {
+   "accept_incomplete_resumes": false,
+   "address": {
+    "building": "9с10",
+    "city": "Москва",
+    "description": "На проходной потребуется паспорт",
+    "lat": 55.807794,
+    "lng": 37.638699,
+    "metro_stations": [
+     {
+      "lat": 55.807794,
+      "line_id": "6",
+      "line_name": "Калужско-Рижская",
+      "lng": 37.638699,
+      "station_id": "6.8",
+      "station_name": "Алексеевская"
+     }
+    ],
+    "street": "улица Годовикова"
+   },
+   "alternate_url": "https://hh.ru/vacancy/8331228",
+   "apply_alternate_url": "https://hh.ru/applicant/vacancy_response?vacancyId=8331228",
+   "area": {
+    "id": "1",
+    "name": "Москва",
+    "url": "https://api.hh.ru/areas/1"
+   },
+   "brand_snippet": {
+    "background": {
+     "color": null,
+     "gradient": {
+      "angle": 45,
+      "color_list": [
+       {
+        "color": "#FF0000",
+        "position": 10
+       },
+       {
+        "color": "#FA0000",
+        "position": 9
+       }
+      ]
+     }
+    },
+    "logo": "https://hhcdn.ru/00001.png",
+    "logo_scalable": {
+     "default": {
+      "height": 300,
+      "url": "https://hhcdn.ru/00021.png",
+      "width": 500
+     },
+     "xs": {
+      "height": 100,
+      "url": "https://hhcdn.ru/00022.png",
+      "width": 200
+     }
+    },
+    "logo_xs": "https://hhcdn.ru/00002.png",
+    "picture": "https://hhcdn.ru/00003.png",
+    "picture_scalable": {
+     "default": {
+      "height": 350,
+      "url": "https://hhcdn.ru/00023.png",
+      "width": 550
+     },
+     "xs": {
+      "height": 150,
+      "url": "https://hhcdn.ru/00024.png",
+      "width": 250
+     }
+    },
+    "picture_xs": "https://hhcdn.ru/00004.png"
+   },
+   "branding": {
+    "tariff": "BASIC",
+    "type": "CONSTRUCTOR"
+   },
+   "closed_for_applicants": false,
+   "contacts": {
+    "name": "Имя",
+    "phones": [
+     {
+      "city": "985",
+      "comment": null,
+      "country": "7",
+      "number": "000-00-00"
+     }
+    ]
+   },
+   "counters": {
+    "responses": 0
+   },
+   "department": {
+    "id": "HH-1455-TECH",
+    "name": "HeadHunter::Технический департамент"
+   },
+   "employer": {
+    "accredited_it_employer": false,
+    "alternate_url": "https://hh.ru/employer/1455",
+    "country_id": 1,
+    "id": "1455",
+    "logo_urls": {
+     "90": "https://hh.ru/employer-logo/289027.png",
+     "240": "https://hh.ru/employer-logo/289169.png",
+     "original": "https://hh.ru/file/2352807.png"
+    },
+    "name": "HeadHunter",
+    "trusted": true,
+    "url": "https://api.hh.ru/employers/1455"
+   },
+   "has_test": true,
+   "id": "8331228",
+   "insider_interview": {
+    "id": "12345",
+    "url": "https://hh.ru/interview/12345?employerId=777"
+   },
+   "misleading_vacancy_alert": false,
+   "name": "Секретарь",
+   "professional_roles": [
+    {
+     "id": "90",
+     "name": "Охранник"
+    }
+   ],
+   "published_at": "2013-07-08T16:17:21+0400",
+   "relations": [],
+   "response_letter_required": true,
+   "response_url": null,
+   "salary": {
+    "currency": "RUR",
+    "from": 30000,
+    "gross": true,
+    "to": null
+   },
+   "salary_range": {
+    "currency": "RUR",
+    "frequency": {
+     "id": "MONTHLY",
+     "name": "Раз в месяц"
+    },
+    "from": 30000,
+    "gross": true,
+    "mode": {
+     "id": "MONTH",
+     "name": "За месяц"
+    },
+    "to": null
+   },
+   "schedule": {
+    "id": "fullDay",
+    "name": "Полный день"
+   },
+   "show_logo_in_search": true,
+   "snippet": {
+    "requirement": "Высшее образование. Опыт работы в качестве <highlighttext>секретаря</highlighttext>, офис-менеджера. Знание делопроизводства, документооборота. Коммуникативные навыки.",
+    "responsibility": "Документооборот (регистрация, отправка, контроль исполнения писем, ведение протоколов, отчетность). Распределение корреспонденции. Прием и распределение телефонных звонков."
+   },
+   "sort_point_distance": 226.001293,
+   "type": {
+    "id": "open",
+    "name": "Открытая"
+   },
+   "url": "https://api.hh.ru/vacancies/8331228"
+  },
+  {
+   "accept_incomplete_resumes": false,
+   "address": {
+    "building": "9с10",
+    "city": "Москва",
+    "description": "На проходной потребуется паспорт",
+    "lat": 55.807794,
+    "lng": 37.638699,
+    "metro_stations": [
+     {
+      "lat": 55.807794,
+      "line_id": "6",
+      "line_name": "Калужско-Рижская",
+      "lng": 37.638699,
+      "station_id": "6.8",
+      "station_name": "Алексеевская"
+     }
+    ],
+    "street": "улица Годовикова"
+   },
+   "alternate_url": "https://hh.ru/vacancy/100000001",
+   "apply_alternate_url": "https://hh.ru/applicant/vacancy_response?vacancyId=8331228",
+   "area": {
+    "id": "88",
+    "name": "Казань",
+    "url": "https://api.hh.ru/areas/88"
+   },
+   "brand_snippet": {
+    "background": {
+     "color": null,
+     "gradient": {
+      "angle": 45,
+      "color_list": [
+       {
+        "color": "#FF0000",
+        "position": 10
+       },
+       {
+        "color": "#FA0000",
+        "position": 9
+       }
+      ]
+     }
+    },
+    "logo": "https://hhcdn.ru/00001.png",
+    "logo_scalable": {
+     "default": {
+      "height": 300,
+      "url": "https://hhcdn.ru/00021.png",
+      "width": 500
+     },
+     "xs": {
+      "height": 100,
+      "url": "https://hhcdn.ru/00022.png",
+      "width": 200
+     }
+    },
+    "logo_xs": "https://hhcdn.ru/00002.png",
+    "picture": "https://hhcdn.ru/00003.png",
+    "picture_scalable": {
+     "default": {
+      "height": 350,
+      "url": "https://hhcdn.ru/00023.png",
+      "width": 550
+     },
+     "xs": {
+      "height": 150,
+      "url": "https://hhcdn.ru/00024.png",
+      "width": 250
+     }
+    },
+    "picture_xs": "https://hhcdn.ru/00004.png"
+   },
+   "branding": {
+    "tariff": "BASIC",
+    "type": "CONSTRUCTOR"
+   },
+   "closed_for_applicants": false,
+   "contacts": {
+    "name": "Имя",
+    "phones": [
+     {
+      "city": "985",
+      "comment": null,
+      "country": "7",
+      "number": "000-00-00"
+     }
+    ]
+   },
+   "counters": {
+    "responses": 0
+   },
+   "department": {
+    "id": "HH-1455-TECH",
+    "name": "HeadHunter::Технический департамент"
+   },
+   "employer": {
+    "id": "9001",
+    "name": "ООО «Тестовая Компания»",
+    "alternate_url": "https://hh.ru/employer/9001"
+   },
+   "has_test": true,
+   "id": "100000001",
+   "insider_interview": {
+    "id": "12345",
+    "url": "https://hh.ru/interview/12345?employerId=777"
+   },
+   "misleading_vacancy_alert": false,
+   "name": "Python-разработчик (Middle)",
+   "professional_roles": [
+    {
+     "id": "90",
+     "name": "Охранник"
+    }
+   ],
+   "published_at": "2026-10-14T10:00:00+0300",
+   "relations": [],
+   "response_letter_required": true,
+   "response_url": null,
+   "salary_range": {
+    "currency": "RUR",
+    "from": 200000,
+    "to": 300000,
+    "gross": false,
+    "mode": {
+     "id": "MONTH",
+     "name": "За месяц"
+    },
+    "frequency": {
+     "id": "TWICE_PER_MONTH",
+     "name": "Два раза в месяц"
+    }
+   },
+   "show_logo_in_search": true,
+   "snippet": {
+    "requirement": "Опыт с <highlighttext>Python</highlighttext> от 2 лет",
+    "responsibility": "Разрабатывать API на FastAPI"
+   },
+   "sort_point_distance": 226.001293,
+   "url": "https://api.hh.ru/vacancies/8331228",
+   "experience": {
+    "id": "between1And3",
+    "name": "От 1 года до 3 лет"
+   },
+   "employment_form": {
+    "id": "FULL",
+    "name": "Полная"
+   },
+   "work_format": [
+    {
+     "id": "REMOTE",
+     "name": "Удалённо"
+    },
+    {
+     "id": "HYBRID",
+     "name": "Гибрид"
+    }
+   ],
+   "work_schedule_by_days": [
+    {
+     "id": "FIVE_ON_TWO_OFF",
+     "name": "5/2"
+    }
+   ],
+   "working_hours": [
+    {
+     "id": "HOURS_8",
+     "name": "8 часов"
+    }
+   ],
+   "accept_labor_contract": true,
+   "civil_law_contracts": [],
+   "internship": false
+  },
+  {
+   "accept_incomplete_resumes": false,
+   "address": {
+    "building": "9с10",
+    "city": "Москва",
+    "description": "На проходной потребуется паспорт",
+    "lat": 55.807794,
+    "lng": 37.638699,
+    "metro_stations": [
+     {
+      "lat": 55.807794,
+      "line_id": "6",
+      "line_name": "Калужско-Рижская",
+      "lng": 37.638699,
+      "station_id": "6.8",
+      "station_name": "Алексеевская"
+     }
+    ],
+    "street": "улица Годовикова"
+   },
+   "alternate_url": "https://hh.ru/vacancy/100000002",
+   "apply_alternate_url": "https://hh.ru/applicant/vacancy_response?vacancyId=8331228",
+   "area": {
+    "id": "1381",
+    "name": "Сургут",
+    "url": "https://api.hh.ru/areas/1381"
+   },
+   "brand_snippet": {
+    "background": {
+     "color": null,
+     "gradient": {
+      "angle": 45,
+      "color_list": [
+       {
+        "color": "#FF0000",
+        "position": 10
+       },
+       {
+        "color": "#FA0000",
+        "position": 9
+       }
+      ]
+     }
+    },
+    "logo": "https://hhcdn.ru/00001.png",
+    "logo_scalable": {
+     "default": {
+      "height": 300,
+      "url": "https://hhcdn.ru/00021.png",
+      "width": 500
+     },
+     "xs": {
+      "height": 100,
+      "url": "https://hhcdn.ru/00022.png",
+      "width": 200
+     }
+    },
+    "logo_xs": "https://hhcdn.ru/00002.png",
+    "picture": "https://hhcdn.ru/00003.png",
+    "picture_scalable": {
+     "default": {
+      "height": 350,
+      "url": "https://hhcdn.ru/00023.png",
+      "width": 550
+     },
+     "xs": {
+      "height": 150,
+      "url": "https://hhcdn.ru/00024.png",
+      "width": 250
+     }
+    },
+    "picture_xs": "https://hhcdn.ru/00004.png"
+   },
+   "branding": {
+    "tariff": "BASIC",
+    "type": "CONSTRUCTOR"
+   },
+   "closed_for_applicants": false,
+   "contacts": {
+    "name": "Имя",
+    "phones": [
+     {
+      "city": "985",
+      "comment": null,
+      "country": "7",
+      "number": "000-00-00"
+     }
+    ]
+   },
+   "counters": {
+    "responses": 0
+   },
+   "department": {
+    "id": "HH-1455-TECH",
+    "name": "HeadHunter::Технический департамент"
+   },
+   "employer": {
+    "id": "9002",
+    "name": "АО СтройМонтаж"
+   },
+   "has_test": true,
+   "id": "100000002",
+   "insider_interview": {
+    "id": "12345",
+    "url": "https://hh.ru/interview/12345?employerId=777"
+   },
+   "misleading_vacancy_alert": false,
+   "name": "Монтажник (вахта 30/30)",
+   "professional_roles": [
+    {
+     "id": "90",
+     "name": "Охранник"
+    }
+   ],
+   "published_at": "2026-10-13T09:00:00+0300",
+   "relations": [],
+   "response_letter_required": true,
+   "response_url": null,
+   "salary_range": {
+    "currency": "RUR",
+    "from": 150000,
+    "to": null,
+    "gross": true,
+    "mode": {
+     "id": "FLY_IN_FLY_OUT",
+     "name": "За вахту"
+    },
+    "frequency": null
+   },
+   "show_logo_in_search": true,
+   "snippet": {
+    "requirement": null,
+    "responsibility": "Монтаж металлоконструкций"
+   },
+   "sort_point_distance": 226.001293,
+   "url": "https://api.hh.ru/vacancies/8331228",
+   "experience": {
+    "id": "noExperience",
+    "name": "Нет опыта"
+   },
+   "employment_form": {
+    "id": "FLY_IN_FLY_OUT",
+    "name": "Вахта"
+   },
+   "fly_in_fly_out_duration": [
+    {
+     "id": "DAYS_30",
+     "name": "30"
+    }
+   ],
+   "work_format": [
+    {
+     "id": "FIELD_WORK",
+     "name": "Разъездной"
+    }
+   ]
+  },
+  {
+   "accept_incomplete_resumes": false,
+   "address": {
+    "building": "9с10",
+    "city": "Москва",
+    "description": "На проходной потребуется паспорт",
+    "lat": 55.807794,
+    "lng": 37.638699,
+    "metro_stations": [
+     {
+      "lat": 55.807794,
+      "line_id": "6",
+      "line_name": "Калужско-Рижская",
+      "lng": 37.638699,
+      "station_id": "6.8",
+      "station_name": "Алексеевская"
+     }
+    ],
+    "street": "улица Годовикова"
+   },
+   "alternate_url": "https://hh.ru/vacancy/100000003",
+   "apply_alternate_url": "https://hh.ru/applicant/vacancy_response?vacancyId=8331228",
+   "area": {
+    "id": "88",
+    "name": "Казань",
+    "url": "https://api.hh.ru/areas/88"
+   },
+   "brand_snippet": {
+    "background": {
+     "color": null,
+     "gradient": {
+      "angle": 45,
+      "color_list": [
+       {
+        "color": "#FF0000",
+        "position": 10
+       },
+       {
+        "color": "#FA0000",
+        "position": 9
+       }
+      ]
+     }
+    },
+    "logo": "https://hhcdn.ru/00001.png",
+    "logo_scalable": {
+     "default": {
+      "height": 300,
+      "url": "https://hhcdn.ru/00021.png",
+      "width": 500
+     },
+     "xs": {
+      "height": 100,
+      "url": "https://hhcdn.ru/00022.png",
+      "width": 200
+     }
+    },
+    "logo_xs": "https://hhcdn.ru/00002.png",
+    "picture": "https://hhcdn.ru/00003.png",
+    "picture_scalable": {
+     "default": {
+      "height": 350,
+      "url": "https://hhcdn.ru/00023.png",
+      "width": 550
+     },
+     "xs": {
+      "height": 150,
+      "url": "https://hhcdn.ru/00024.png",
+      "width": 250
+     }
+    },
+    "picture_xs": "https://hhcdn.ru/00004.png"
+   },
+   "branding": {
+    "tariff": "BASIC",
+    "type": "CONSTRUCTOR"
+   },
+   "closed_for_applicants": false,
+   "contacts": {
+    "name": "Имя",
+    "phones": [
+     {
+      "city": "985",
+      "comment": null,
+      "country": "7",
+      "number": "000-00-00"
+     }
+    ]
+   },
+   "counters": {
+    "responses": 0
+   },
+   "department": {
+    "id": "HH-1455-TECH",
+    "name": "HeadHunter::Технический департамент"
+   },
+   "employer": {
+    "id": "9003",
+    "name": "Кофейня Зерно"
+   },
+   "has_test": true,
+   "id": "100000003",
+   "insider_interview": {
+    "id": "12345",
+    "url": "https://hh.ru/interview/12345?employerId=777"
+   },
+   "misleading_vacancy_alert": false,
+   "name": "Бариста",
+   "professional_roles": [
+    {
+     "id": "90",
+     "name": "Охранник"
+    }
+   ],
+   "published_at": "2026-10-15T08:30:00+0300",
+   "relations": [],
+   "response_letter_required": true,
+   "response_url": null,
+   "salary_range": {
+    "currency": "RUR",
+    "from": 300,
+    "to": 400,
+    "gross": false,
+    "mode": {
+     "id": "HOUR",
+     "name": "За час"
+    },
+    "frequency": null
+   },
+   "show_logo_in_search": true,
+   "snippet": {
+    "requirement": "Любовь к кофе",
+    "responsibility": "Готовить кофе"
+   },
+   "sort_point_distance": 226.001293,
+   "url": "https://api.hh.ru/vacancies/8331228",
+   "experience": {
+    "id": "noExperience",
+    "name": "Нет опыта"
+   },
+   "employment_form": {
+    "id": "SIDE_JOB",
+    "name": "Подработка"
+   },
+   "work_format": [
+    {
+     "id": "ON_SITE",
+     "name": "На месте работодателя"
+    }
+   ],
+   "work_schedule_by_days": [
+    {
+     "id": "TWO_ON_TWO_OFF",
+     "name": "2/2"
+    }
+   ],
+   "civil_law_contracts": [
+    {
+     "id": "GPH",
+     "name": "ГПХ"
+    }
+   ]
+  },
+  {
+   "accept_incomplete_resumes": false,
+   "address": {
+    "building": "9с10",
+    "city": "Москва",
+    "description": "На проходной потребуется паспорт",
+    "lat": 55.807794,
+    "lng": 37.638699,
+    "metro_stations": [
+     {
+      "lat": 55.807794,
+      "line_id": "6",
+      "line_name": "Калужско-Рижская",
+      "lng": 37.638699,
+      "station_id": "6.8",
+      "station_name": "Алексеевская"
+     }
+    ],
+    "street": "улица Годовикова"
+   },
+   "alternate_url": "https://hh.ru/vacancy/100000004",
+   "apply_alternate_url": "https://hh.ru/applicant/vacancy_response?vacancyId=8331228",
+   "area": {
+    "id": "999999",
+    "name": "Неизвестноград"
+   },
+   "brand_snippet": {
+    "background": {
+     "color": null,
+     "gradient": {
+      "angle": 45,
+      "color_list": [
+       {
+        "color": "#FF0000",
+        "position": 10
+       },
+       {
+        "color": "#FA0000",
+        "position": 9
+       }
+      ]
+     }
+    },
+    "logo": "https://hhcdn.ru/00001.png",
+    "logo_scalable": {
+     "default": {
+      "height": 300,
+      "url": "https://hhcdn.ru/00021.png",
+      "width": 500
+     },
+     "xs": {
+      "height": 100,
+      "url": "https://hhcdn.ru/00022.png",
+      "width": 200
+     }
+    },
+    "logo_xs": "https://hhcdn.ru/00002.png",
+    "picture": "https://hhcdn.ru/00003.png",
+    "picture_scalable": {
+     "default": {
+      "height": 350,
+      "url": "https://hhcdn.ru/00023.png",
+      "width": 550
+     },
+     "xs": {
+      "height": 150,
+      "url": "https://hhcdn.ru/00024.png",
+      "width": 250
+     }
+    },
+    "picture_xs": "https://hhcdn.ru/00004.png"
+   },
+   "branding": {
+    "tariff": "BASIC",
+    "type": "CONSTRUCTOR"
+   },
+   "closed_for_applicants": false,
+   "contacts": {
+    "name": "Имя",
+    "phones": [
+     {
+      "city": "985",
+      "comment": null,
+      "country": "7",
+      "number": "000-00-00"
+     }
+    ]
+   },
+   "counters": {
+    "responses": 0
+   },
+   "department": {
+    "id": "HH-1455-TECH",
+    "name": "HeadHunter::Технический департамент"
+   },
+   "employer": {
+    "id": "9004",
+    "name": "Банк"
+   },
+   "has_test": true,
+   "id": "100000004",
+   "insider_interview": {
+    "id": "12345",
+    "url": "https://hh.ru/interview/12345?employerId=777"
+   },
+   "misleading_vacancy_alert": false,
+   "name": "Стажёр-аналитик",
+   "professional_roles": [
+    {
+     "id": "90",
+     "name": "Охранник"
+    }
+   ],
+   "published_at": "2026-10-12T12:00:00+0300",
+   "relations": [],
+   "response_letter_required": true,
+   "response_url": null,
+   "salary_range": null,
+   "show_logo_in_search": true,
+   "snippet": {
+    "requirement": "Студент старших курсов",
+    "responsibility": null
+   },
+   "sort_point_distance": 226.001293,
+   "url": "https://api.hh.ru/vacancies/8331228",
+   "experience": {
+    "id": "noExperience",
+    "name": "Нет опыта"
+   },
+   "employment_form": {
+    "id": "PART",
+    "name": "Частичная"
+   },
+   "work_format": [
+    {
+     "id": "HYBRID",
+     "name": "Гибрид"
+    }
+   ],
+   "working_hours": [
+    {
+     "id": "FLEXIBLE",
+     "name": "По договорённости"
+    }
+   ],
+   "internship": true
+  },
+  {
+   "accept_incomplete_resumes": false,
+   "address": {
+    "building": "9с10",
+    "city": "Москва",
+    "description": "На проходной потребуется паспорт",
+    "lat": 55.807794,
+    "lng": 37.638699,
+    "metro_stations": [
+     {
+      "lat": 55.807794,
+      "line_id": "6",
+      "line_name": "Калужско-Рижская",
+      "lng": 37.638699,
+      "station_id": "6.8",
+      "station_name": "Алексеевская"
+     }
+    ],
+    "street": "улица Годовикова"
+   },
+   "alternate_url": "https://hh.ru/vacancy/100000005",
+   "apply_alternate_url": "https://hh.ru/applicant/vacancy_response?vacancyId=8331228",
+   "area": {
+    "id": "1",
+    "name": "Москва",
+    "url": "https://api.hh.ru/areas/1"
+   },
+   "brand_snippet": {
+    "background": {
+     "color": null,
+     "gradient": {
+      "angle": 45,
+      "color_list": [
+       {
+        "color": "#FF0000",
+        "position": 10
+       },
+       {
+        "color": "#FA0000",
+        "position": 9
+       }
+      ]
+     }
+    },
+    "logo": "https://hhcdn.ru/00001.png",
+    "logo_scalable": {
+     "default": {
+      "height": 300,
+      "url": "https://hhcdn.ru/00021.png",
+      "width": 500
+     },
+     "xs": {
+      "height": 100,
+      "url": "https://hhcdn.ru/00022.png",
+      "width": 200
+     }
+    },
+    "logo_xs": "https://hhcdn.ru/00002.png",
+    "picture": "https://hhcdn.ru/00003.png",
+    "picture_scalable": {
+     "default": {
+      "height": 350,
+      "url": "https://hhcdn.ru/00023.png",
+      "width": 550
+     },
+     "xs": {
+      "height": 150,
+      "url": "https://hhcdn.ru/00024.png",
+      "width": 250
+     }
+    },
+    "picture_xs": "https://hhcdn.ru/00004.png"
+   },
+   "branding": {
+    "tariff": "BASIC",
+    "type": "CONSTRUCTOR"
+   },
+   "closed_for_applicants": false,
+   "contacts": {
+    "name": "Имя",
+    "phones": [
+     {
+      "city": "985",
+      "comment": null,
+      "country": "7",
+      "number": "000-00-00"
+     }
+    ]
+   },
+   "counters": {
+    "responses": 0
+   },
+   "department": {
+    "id": "HH-1455-TECH",
+    "name": "HeadHunter::Технический департамент"
+   },
+   "employer": {
+    "accredited_it_employer": false,
+    "alternate_url": "https://hh.ru/employer/1455",
+    "country_id": 1,
+    "id": "1455",
+    "logo_urls": {
+     "90": "https://hh.ru/employer-logo/289027.png",
+     "240": "https://hh.ru/employer-logo/289169.png",
+     "original": "https://hh.ru/file/2352807.png"
+    },
+    "name": "HeadHunter",
+    "trusted": true,
+    "url": "https://api.hh.ru/employers/1455"
+   },
+   "has_test": true,
+   "id": "100000005",
+   "insider_interview": {
+    "id": "12345",
+    "url": "https://hh.ru/interview/12345?employerId=777"
+   },
+   "misleading_vacancy_alert": false,
+   "name": "Архивная вакансия",
+   "professional_roles": [
+    {
+     "id": "90",
+     "name": "Охранник"
+    }
+   ],
+   "published_at": "2026-01-01T00:00:00+0300",
+   "relations": [],
+   "response_letter_required": true,
+   "response_url": null,
+   "salary_range": {
+    "currency": "RUR",
+    "frequency": {
+     "id": "MONTHLY",
+     "name": "Раз в месяц"
+    },
+    "from": 30000,
+    "gross": true,
+    "mode": {
+     "id": "MONTH",
+     "name": "За месяц"
+    },
+    "to": null
+   },
+   "show_logo_in_search": true,
+   "snippet": {
+    "requirement": "Высшее образование. Опыт работы в качестве <highlighttext>секретаря</highlighttext>, офис-менеджера. Знание делопроизводства, документооборота. Коммуникативные навыки.",
+    "responsibility": "Документооборот (регистрация, отправка, контроль исполнения писем, ведение протоколов, отчетность). Распределение корреспонденции. Прием и распределение телефонных звонков."
+   },
+   "sort_point_distance": 226.001293,
+   "url": "https://api.hh.ru/vacancies/8331228",
+   "archived": true
+  }
+ ],
+ "found": 6,
+ "pages": 1,
+ "page": 0,
+ "per_page": 100,
+ "clusters": null,
+ "arguments": null,
+ "alternate_url": "https://hh.ru/search/vacancy?area=88"
+}

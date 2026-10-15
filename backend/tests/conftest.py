@@ -1,0 +1,76 @@
+"""Тесты идут на настоящем PostgreSQL.
+
+Берётся TEST_DATABASE_URL, а если его нет — embedded pgserver (scripts/devdb.py).
+"""
+
+import os
+import sys
+from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+BACKEND = Path(__file__).resolve().parent.parent
+TEST_DB = "vacancy_hub_test"
+
+
+def _database_url() -> str:
+    if url := os.environ.get("TEST_DATABASE_URL"):
+        return url
+    sys.path.insert(0, str(BACKEND / "scripts"))
+    import devdb
+
+    server = devdb.pgserver.get_server(devdb.DATA_DIR, cleanup_mode=None)
+    server.psql(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE);")
+    server.psql(f"CREATE DATABASE {TEST_DB};")
+    return devdb.asyncpg_url(server, TEST_DB)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def database() -> Iterator[None]:
+    os.environ["DATABASE_URL"] = _database_url()
+    from alembic import command
+    from alembic.config import Config
+
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND / "alembic"))
+    command.upgrade(cfg, "head")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _reset_http_state() -> None:
+    from app.core.http import reset_shared_state
+
+    reset_shared_state()
+
+
+@pytest.fixture
+async def session() -> AsyncIterator[AsyncSession]:
+    from app.db.session import get_sessionmaker
+
+    async with get_sessionmaker()() as s:
+        yield s
+        await s.rollback()
+        await s.execute(
+            text(
+                "TRUNCATE vacancy, merged_vacancy, employer, city, source_run "
+                "RESTART IDENTITY CASCADE"
+            )
+        )
+        await s.commit()
+
+
+@pytest.fixture
+async def client(session: AsyncSession) -> AsyncIterator[AsyncClient]:
+    from app.main import create_app
+
+    transport = ASGITransport(app=create_app())
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c

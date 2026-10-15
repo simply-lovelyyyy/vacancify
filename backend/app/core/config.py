@@ -1,0 +1,47 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    env: str = "dev"
+    database_url: str = "postgresql+asyncpg://postgres@localhost:5432/vacancy_hub"
+    sql_echo: bool = False
+
+    # Поиск
+    page_size_default: int = 20
+    page_size_max: int = 50
+
+    cors_origins: list[str] = ["http://localhost:3000"]
+
+    # Склейка дублей (см. app/dedup/matcher.py): похожесть 0–100
+    dedup_title_min: float = 88
+    dedup_score_min: float = 85
+    dedup_description_min: float = 45
+    dedup_salary_tolerance: float = 0.15
+
+    # Исходящие запросы к источникам
+    app_name: str = "VacancyHub"
+    app_version: str = "0.1"
+    contact_email: str = "TODO@example.com"
+    sources_config: Path = BACKEND_DIR / "sources.yaml"
+
+    # Ключи источников; пусто — источник считается ненастроенным и пропускается
+    hh_app_token: str = ""  # токен приложения с dev.hh.ru (бессрочный)
+
+    @property
+    def user_agent(self) -> str:
+        # Формат, который просит hh.ru: «MyApp/1.0 (my-app-feedback@example.com)»
+        return f"{self.app_name}/{self.app_version} ({self.contact_email})"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
