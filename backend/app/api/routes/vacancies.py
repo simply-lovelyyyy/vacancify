@@ -2,6 +2,7 @@ import math
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +12,9 @@ from app.api.schemas import DegradedSource, SearchResponse, VacancyCard, Vacancy
 from app.db.models import MergedVacancy
 from app.db.session import get_session
 from app.domain.models import SearchCriteria
+from app.jobs.queue import get_queue
+from app.jobs.refresh import is_refreshing, refresh_key
+from app.search.freshness import ensure_fresh
 from app.search.query import UnknownCityError, search
 from app.sources.catalog import source_label
 from app.sources.health import degraded_sources
@@ -29,6 +33,10 @@ async def list_vacancies(
     except UnknownCityError as exc:
         raise ApiError("unknown_city", f"Не знаем город «{exc.slug}»", field="city") from None
 
+    # Отвечаем сразу из БД; если данные под эти критерии устарели — досбор в фоне.
+    # Догрузка следующих страниц досбор не запускает.
+    refreshing = await ensure_fresh(session, criteria, get_queue()) if criteria.page == 1 else False
+
     return SearchResponse(
         items=[VacancyCard.from_db(m) for m in result.items],
         total=result.total,
@@ -39,8 +47,21 @@ async def list_vacancies(
         degraded_sources=[
             DegradedSource(source=s, label=source_label(s)) for s in await degraded_sources(session)
         ],
-        refreshing=False,
+        refreshing=refreshing,
     )
+
+
+class RefreshStatus(BaseModel):
+    refreshing: bool
+
+
+@router.get("/refresh-status", response_model=RefreshStatus)
+async def refresh_status(
+    session: Session, criteria: Annotated[SearchCriteria, Depends(search_criteria)]
+) -> RefreshStatus:
+    """Идёт ли досбор под эти критерии. Лёгкий вызов для опроса с фронтенда:
+    ничего не ставит в очередь и не засчитывает поиск в популярность."""
+    return RefreshStatus(refreshing=await is_refreshing(session, refresh_key(criteria)))
 
 
 @router.get("/{vacancy_id}", response_model=VacancyDetail)

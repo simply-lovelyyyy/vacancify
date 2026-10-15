@@ -1,10 +1,20 @@
-# Локальная разработка без Docker: embedded Postgres (pgserver) + uvicorn.
-# С Docker: make up (появится на этапе 6).
+# Всё в Docker: make up (нужен .env с CONTACT_EMAIL — см. .env.example).
+# Локальная разработка без Docker: embedded Postgres (pgserver) + uvicorn + next dev.
 export PATH := $(HOME)/.local/bin:$(PATH)
 UV := $(shell command -v uv || echo $(HOME)/.local/bin/uv) --directory backend
 NPM := cd frontend && PATH=$(HOME)/.local/bin:$$PATH npm
 
-.PHONY: install devdb migrate seed sync-cities ingest dedup-rebuild api web test lint fmt
+.PHONY: install devdb migrate seed sync-cities ingest dedup-rebuild refresh deactivate worker api web test lint fmt up down logs
+
+up:  ## поднять всё в Docker: http://localhost:3000, API — http://localhost:8000/docs
+	docker compose up --build -d
+	@echo "Сайт: http://localhost:3000   API: http://localhost:8000/docs"
+
+down:
+	docker compose down
+
+logs:  ## логи API и воркера (сбор по источникам)
+	docker compose logs -f api worker
 
 install:
 	$(UV) sync
@@ -28,6 +38,15 @@ ingest:
 
 dedup-rebuild:  ## пересклеить все объявления (после смены порогов DEDUP_*)
 	DATABASE_URL=$$($(UV) run python scripts/devdb.py) $(UV) run python -m app.dedup.rebuild
+
+refresh:  ## без Redis: разово обновить популярные города и частые поиски
+	DATABASE_URL=$$($(UV) run python scripts/devdb.py) $(UV) run python -m app.jobs.cli popular
+
+deactivate:  ## без Redis: скрыть объявления, которых давно нет в источниках
+	DATABASE_URL=$$($(UV) run python scripts/devdb.py) $(UV) run python -m app.jobs.cli stale
+
+worker:  ## воркер arq (нужен REDIS_URL)
+	$(UV) run arq app.jobs.worker.WorkerSettings
 
 api:
 	DATABASE_URL=$$($(UV) run python scripts/devdb.py) $(UV) run uvicorn app.main:app --reload --port 8000

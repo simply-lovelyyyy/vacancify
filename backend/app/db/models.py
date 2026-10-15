@@ -186,9 +186,10 @@ class SearchRefresh(Base):
 
     __tablename__ = "search_refresh"
 
-    key: Mapped[str] = mapped_column(
-        String(64), primary_key=True
-    )  # sha256 нормализованных критериев
+    # sha256 нормализованных критериев (см. app/search/refresh.py)
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
     criteria: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    refreshed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    refreshed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     hits: Mapped[int] = mapped_column(Integer, default=0)
+    last_hit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

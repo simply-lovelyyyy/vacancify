@@ -5,6 +5,7 @@ import { searchVacancies } from "@/lib/api";
 import { clearFilters, toSearchParams, type Filters } from "@/lib/filters";
 import { sourcesLine } from "@/lib/format";
 import { ErrorState } from "../states";
+import { RefreshWatcher } from "./refresh-watcher";
 import { ResultsList } from "./results-list";
 
 function vibe(f: Filters): string {
@@ -34,8 +35,10 @@ export async function Results({ filters }: { filters: Filters }) {
         </p>
       )}
 
+      <RefreshWatcher active={data.refreshing} query={toSearchParams(filters).toString()} />
+
       {data.total === 0 ? (
-        <EmptyState filters={filters} />
+        data.refreshing ? null : <EmptyState filters={filters} />
       ) : (
         <>
           <div className="flex items-baseline justify-between gap-3">
@@ -44,7 +47,12 @@ export async function Results({ filters }: { filters: Filters }) {
             </h2>
             <p className="text-sm font-semibold text-muted">{vibe(filters)}</p>
           </div>
-          <ResultsList key={toSearchParams(filters).toString()} initial={data} filters={filters} />
+          {/* key меняется и после досбора (новый total / первая карточка) — список пересобирается */}
+          <ResultsList
+            key={`${toSearchParams(filters)}|${data.total}|${data.items[0]?.id ?? ""}`}
+            initial={data}
+            filters={filters}
+          />
         </>
       )}
     </section>

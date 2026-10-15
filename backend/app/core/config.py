@@ -21,6 +21,16 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:3000"]
 
+    # Фоновые задачи (arq + Redis). Пусто — без Redis: досбор «по требованию» идёт прямо в
+    # процессе API, периодические задачи — командой `make refresh` (удобно для разработки).
+    redis_url: str = ""
+    refresh_ttl_minutes: int = 30  # выдачу по критериям обновляем не чаще раза в N минут
+    refresh_grace_minutes: int = 5  # сколько ждём уже запущенный досбор, прежде чем запросить снова
+    popular_cities: list[str] = ["moscow", "spb", "kazan", "ekaterinburg", "novosibirsk"]
+    popular_refresh_top: int = 10  # плюс столько самых частых поисков пользователей
+    stale_after_days: int = 14  # объявление, которое столько не видели в источниках, скрываем
+    log_level: str = "INFO"
+
     # Склейка дублей (см. app/dedup/matcher.py): похожесть 0–100
     dedup_title_min: float = 88
     dedup_score_min: float = 85

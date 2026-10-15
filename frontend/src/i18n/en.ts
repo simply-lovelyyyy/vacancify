@@ -68,6 +68,7 @@ export const en: Dictionary = {
   results: {
     found: { one: "{n} job found", few: "{n} jobs found", many: "{n} jobs found", other: "{n} jobs found" },
     loadMore: "Show more",
+    refreshing: "Fetching fresh jobs from the boards — the list will update by itself.",
     loading: "Loading…",
     end: "That's all for now. Check back later — we keep updating.",
     degraded: "{sources} isn't responding right now — showing what we have.",

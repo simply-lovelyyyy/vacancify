@@ -57,6 +57,7 @@ export interface SearchResponse {
   pages: number;
   sort: Sort;
   degraded_sources: { source: string; label: string }[];
+  /** Бэкенд в фоне дособирает вакансии под эти критерии — выдачу стоит перезапросить */
   refreshing: boolean;
 }
 

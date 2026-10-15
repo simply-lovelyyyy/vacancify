@@ -78,6 +78,32 @@ class MemoryCache:
         self._data[key] = (time.monotonic() + ttl_s, value)
 
 
+class RedisCache:
+    """Общий кэш ответов источников для API и воркеров (значения — JSON)."""
+
+    def __init__(self, redis_url: str, prefix: str = "vh:http:") -> None:
+        from redis.asyncio import Redis
+
+        self._redis = Redis.from_url(redis_url)
+        self._prefix = prefix
+
+    async def get(self, key: str) -> Any | None:
+        try:
+            raw = await self._redis.get(self._prefix + key)
+        except Exception:  # Redis недоступен — работаем без кэша, а не падаем
+            log.warning("redis cache get failed", exc_info=True)
+            return None
+        return json.loads(raw) if raw is not None else None
+
+    async def set(self, key: str, value: Any, ttl_s: int) -> None:
+        try:
+            await self._redis.set(
+                self._prefix + key, json.dumps(value, ensure_ascii=False), ex=ttl_s
+            )
+        except Exception:
+            log.warning("redis cache set failed", exc_info=True)
+
+
 class HostThrottle:
     """Минимальный интервал между запросами к одному хосту, общий для процесса."""
 
@@ -106,7 +132,7 @@ class HttpPolicy:
 
 
 _shared_throttle = HostThrottle()
-_shared_cache = MemoryCache()
+_shared_cache: Cache = MemoryCache()
 # origin → разобранный robots.txt, либо True (разрешено всё) / False (запрещено всё)
 _robots_cache: dict[str, RobotFileParser | bool] = {}
 
@@ -285,6 +311,12 @@ def _retry_after(response: httpx.Response) -> float | None:
         return float(value) if value else None
     except ValueError:
         return None
+
+
+def configure_shared_cache(redis_url: str) -> None:
+    """С Redis кэш ответов общий для всех процессов; без него — в памяти процесса."""
+    global _shared_cache
+    _shared_cache = RedisCache(redis_url) if redis_url else MemoryCache()
 
 
 def reset_shared_state() -> None:

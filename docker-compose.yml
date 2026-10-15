@@ -1,0 +1,94 @@
+# Весь VacancyHub одной командой: `make up` (или `docker compose up --build`).
+# Переменные берутся из .env в корне (скопируй .env.example → .env).
+#
+#   http://localhost:3000       — сайт
+#   http://localhost:8000/docs  — API
+#
+# Сервисы: db (PostgreSQL), redis (очередь и кэш), migrate (схема + справочник городов,
+# разово), api (FastAPI), worker (arq: досбор, периодический сбор, деактивация), web (Next.js).
+
+x-backend: &backend
+  build: ./backend
+  environment: &backend-env
+    DATABASE_URL: postgresql+asyncpg://vacancy:${POSTGRES_PASSWORD:-vacancy}@db:5432/vacancy_hub
+    REDIS_URL: redis://redis:6379/0
+    CONTACT_EMAIL: ${CONTACT_EMAIL:?укажи CONTACT_EMAIL в .env — он уходит в User-Agent запросов к источникам}
+    HH_APP_TOKEN: ${HH_APP_TOKEN:-}
+    SUPERJOB_APP_KEY: ${SUPERJOB_APP_KEY:-}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vacancy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vacancy}
+      POSTGRES_DB: vacancy_hub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vacancy -d vacancy_hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"] # очередь и кэш, персистентность не нужна
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && python -m app.db.seed_cities"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    <<: *backend
+    command: ["arq", "app.jobs.worker.WorkerSettings"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://api:8000
+    environment:
+      BACKEND_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:

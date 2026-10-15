@@ -7,6 +7,7 @@ import os
 import sys
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -51,6 +52,32 @@ def _reset_http_state() -> None:
     reset_shared_state()
 
 
+class RecordingQueue:
+    """Очередь-заглушка: запоминает задачи и ничего не запускает (никакой сети в тестах)."""
+
+    def __init__(self) -> None:
+        self.enqueued: list[tuple[str, dict[str, object]]] = []
+
+    async def enqueue_refresh(self, criteria: Any, key: str) -> bool:
+        if any(k == key for k, _ in self.enqueued):
+            return False
+        self.enqueued.append((key, criteria.model_dump(mode="json")))
+        return True
+
+    async def close(self) -> None:
+        return None
+
+
+@pytest.fixture(autouse=True)
+def queue() -> Iterator[RecordingQueue]:
+    from app.jobs.queue import set_queue
+
+    q = RecordingQueue()
+    set_queue(q)
+    yield q
+    set_queue(None)
+
+
 @pytest.fixture
 async def session() -> AsyncIterator[AsyncSession]:
     from app.db.session import get_sessionmaker
@@ -60,7 +87,7 @@ async def session() -> AsyncIterator[AsyncSession]:
         await s.rollback()
         await s.execute(
             text(
-                "TRUNCATE vacancy, merged_vacancy, employer, city, source_run "
+                "TRUNCATE vacancy, merged_vacancy, employer, city, source_run, search_refresh "
                 "RESTART IDENTITY CASCADE"
             )
         )
