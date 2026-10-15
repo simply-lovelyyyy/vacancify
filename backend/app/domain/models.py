@@ -52,6 +52,7 @@ class Vacancy(BaseModel):
     description: str | None = None  # уже без HTML
     published_at: datetime
     is_company_site: bool = False
+    relocation: bool = False  # предлагают переезд; если адаптер не знает — определит store
 
     raw: dict[str, Any] = Field(default_factory=dict, repr=False)
 
@@ -69,6 +70,7 @@ class SearchCriteria(BaseModel):
     work_format: frozenset[WorkFormat] = frozenset()
     employment: frozenset[Employment] = frozenset()
     salary_from: int | None = None
+    relocation: bool = False  # только вакансии с релокацией
     with_unknown_salary: bool = True
     published_within_days: int | None = None
     sort: Sort = Sort.FRESH

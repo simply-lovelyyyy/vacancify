@@ -64,6 +64,7 @@ def search_criteria(
     work_format: list[str] = Query([], description="office | remote | hybrid | rotation"),
     employment: list[str] = Query([], description="labor | gph | internship"),
     salary_from: str | None = Query(None, description="Зарплата от, ₽"),
+    relocation: str | None = Query(None, description="Только с релокацией (true/false)"),
     with_unknown_salary: str | None = Query(
         None, description="Показывать вакансии без зарплаты (по умолчанию да)"
     ),
@@ -107,6 +108,7 @@ def search_criteria(
         work_format=_enum_set(request, "work_format", WorkFormat),
         employment=_enum_set(request, "employment", Employment),
         salary_from=_int_or_none(salary_from, "salary_from"),
+        relocation=_bool(relocation, default=False),
         with_unknown_salary=_bool(with_unknown_salary, default=True),
         published_within_days=within,
         sort=sort_param,

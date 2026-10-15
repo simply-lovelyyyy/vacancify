@@ -26,9 +26,20 @@ async def cities(
     q: str | None = Query(None, description="Начало названия города"),
     limit: int = Query(20, ge=1, le=100),
 ) -> list[CityOut]:
-    stmt = select(City).order_by(City.population.desc().nulls_last(), City.name).limit(limit)
+    # Сначала Россия, затем зарубежные города; внутри — по населению
+    stmt = (
+        select(City)
+        .order_by((City.country != "RU"), City.population.desc().nulls_last(), City.name)
+        .limit(limit)
+    )
     if q and q.strip():
-        stmt = stmt.where(City.name.istartswith(q.strip(), autoescape=True))
+        needle = q.strip()
+        stmt = stmt.where(
+            or_(
+                City.name.istartswith(needle, autoescape=True),
+                City.name_en.istartswith(needle, autoescape=True),
+            )
+        )
     return [CityOut.from_db(c) for c in await session.scalars(stmt)]
 
 

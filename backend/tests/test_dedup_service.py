@@ -120,3 +120,31 @@ async def test_reingest_keeps_group_and_rebuild_reproduces_it(session: AsyncSess
     await session.commit()
     postings, cards = await rebuild()
     assert (postings, cards) == (2, 1)
+
+
+async def test_real_cross_source_duplicate_trudvsem_superjob(session: AsyncSession) -> None:
+    """Реальная пара 2026-10-15: Пятёрочка, «Продавец-кассир», Казань, 52–68 тыс.
+    «Работа России» отдаёт дату создания (апрель), SuperJob — дату переопубликации (октябрь)."""
+    from app.sources.superjob import SuperJobAdapter
+    from tests.sources_helpers import make_settings
+
+    await add_city(session, "kazan", "Казань")
+    await session.commit()
+    cities = await load_city_directory(session)
+    trud_raw = fixture("trudvsem/pyaterochka_cashier.json")["results"]["vacancies"][0]["vacancy"]
+    trud = make_adapter(TrudvsemAdapter, cities=cities).normalize(trud_raw)
+    sj_raw = next(
+        o
+        for o in fixture("superjob/kazan_live.json")["objects"]
+        if o["profession"] == "Продавец-кассир"
+    )
+    sj = make_adapter(
+        SuperJobAdapter, cities=cities, settings=make_settings(superjob_app_key="x")
+    ).normalize(sj_raw)
+    assert (sj.published_at - trud.published_at).days > 150
+
+    await _save(session, trud)
+    await _save(session, sj)
+    [card] = await _cards(session)
+    assert card.source_count == 2
+    assert sorted(p.source for p in card.postings) == ["superjob", "trudvsem"]

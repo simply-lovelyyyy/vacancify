@@ -23,3 +23,4 @@ employers:
     strategy: greenhouse
     token: gitlab
     remote: true # all-remote компания
+    country: null # без страны: не участвует в поиске «вся страна»

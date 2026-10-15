@@ -53,6 +53,7 @@ class Employer:
     sitemap_url: str | None = None
     cities: tuple[str, ...] = ()  # где у компании вакансии (slug); пусто — только «вся страна»
     remote: bool = False  # есть удалённые вакансии — участвует в поиске «удалёнка»
+    country: str | None = "RU"  # для поиска «вся страна»; None — компания без страны (all-remote)
     inn: str | None = None
     max_pages: int = 30
     extra: dict[str, Any] = field(default_factory=dict)
@@ -69,6 +70,7 @@ def load_employers(path: Path = COMPANY_SITES_CONFIG) -> list[Employer]:
             sitemap_url=e.get("sitemap_url"),
             cities=tuple(e.get("cities") or ()),
             remote=bool(e.get("remote")),
+            country=e.get("country", "RU"),
             inn=e.get("inn"),
             max_pages=int(e.get("max_pages", 30)),
         )
@@ -80,11 +82,8 @@ def employers_for(criteria: SearchCriteria, employers: list[Employer]) -> list[E
     remote_wanted = criteria.city == CityScope.REMOTE or WorkFormat.REMOTE in criteria.work_format
     picked = []
     for e in employers:
-        if (
-            criteria.city == CityScope.COUNTRY
-            or (remote_wanted and e.remote)
-            or criteria.city in e.cities
-        ):
+        in_country = criteria.city == CityScope.COUNTRY and e.country == criteria.country
+        if in_country or (remote_wanted and e.remote) or criteria.city in e.cities:
             picked.append(e)
     return picked
 

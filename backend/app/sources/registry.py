@@ -20,6 +20,7 @@ from app.sources.base import (
 from app.sources.cities import CityDirectory
 from app.sources.company_sites.adapter import CompanySitesAdapter
 from app.sources.hh import HhAdapter
+from app.sources.jooble import JoobleAdapter
 from app.sources.remoteok import RemoteOkAdapter
 from app.sources.superjob import SuperJobAdapter
 from app.sources.trudvsem import TrudvsemAdapter
@@ -30,6 +31,7 @@ ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     RemoteOkAdapter.name: RemoteOkAdapter,
     SuperJobAdapter.name: SuperJobAdapter,
     CompanySitesAdapter.name: CompanySitesAdapter,
+    JoobleAdapter.name: JoobleAdapter,
 }
 
 
@@ -50,6 +52,7 @@ def load_source_configs(path: Path) -> dict[str, SourceConfig]:
             robots=RobotsPolicy(merged.get("robots", RobotsPolicy.RESPECT)),
             requires=tuple(merged.get("requires", ())),
             reason=merged.get("reason"),
+            market=merged.get("market"),
         )
     return configs
 

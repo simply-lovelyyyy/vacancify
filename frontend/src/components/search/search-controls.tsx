@@ -13,7 +13,7 @@ import {
   isChipActive,
   QUICK_CHIPS,
   SORTS,
-  toggle,
+  toggleChip,
   toSearchParams,
   type Filters,
 } from "@/lib/filters";
@@ -34,7 +34,11 @@ export function SearchControls() {
       <div className="relative rounded-[28px] bg-surface p-2 shadow-card ring-1 ring-line/70 transition-shadow focus-within:ring-2 focus-within:ring-accent sm:flex sm:items-center sm:gap-2">
         <SearchBox key={filters.q} filters={filters} apply={apply} />
         <div className="mx-3 h-px bg-line sm:mx-0 sm:h-8 sm:w-px" aria-hidden />
-        <CityPicker value={filters.city} onChange={(city) => apply({ ...filters, city })} />
+        <CityPicker
+          value={filters.city}
+          country={filters.country}
+          onChange={(city, country) => apply({ ...filters, city, country })}
+        />
       </div>
 
       <QuickChips filters={filters} apply={apply} />
@@ -82,8 +86,9 @@ function useRememberedCity(filters: Filters, apply: (f: Filters, o?: { replace?:
   const hasCity = searchParams.has("city");
   useEffect(() => {
     if (hasCity) return;
-    const saved = rememberedCity();
-    if (saved && saved !== DEFAULT_CITY) apply({ ...filters, city: saved }, { replace: true });
+    // хранится «slug|страна» (старый формат — просто slug)
+    const [city, country = "RU"] = (rememberedCity() ?? "").split("|");
+    if (city && city !== DEFAULT_CITY) apply({ ...filters, city, country }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- только при первом заходе
   }, [hasCity]);
 }
@@ -173,7 +178,7 @@ function QuickChips({ filters, apply }: { filters: Filters; apply: (f: Filters) 
             key={chip.id}
             type="button"
             aria-pressed={active}
-            onClick={() => apply(toggle(filters, chip.key, chip.value as never))}
+            onClick={() => apply(toggleChip(filters, chip))}
             className={clsx(
               "h-10 shrink-0 rounded-full border px-4 text-sm font-bold whitespace-nowrap transition-all active:scale-95",
               active

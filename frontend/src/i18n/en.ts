@@ -19,11 +19,13 @@ export const en: Dictionary = {
   city: {
     label: "City",
     placeholder: "Start typing a city",
-    all: "Whole country",
+    all: "All of Russia",
+    allCountry: "Whole country: {country}",
     remote: "Remote, anywhere",
     notFound: "We don't know this city yet — try “Whole country”",
   },
   chips: {
+    relocation: "Relocation",
     remote: "Remote",
     no_experience: "No experience",
     rotation: "Rotation",
@@ -32,6 +34,7 @@ export const en: Dictionary = {
     shift: "Shifts",
   },
   vibe: {
+    relocation: "Moving abroad? Here are options.",
     rotation: "Rotation work? Here you go.",
     remote: "Working from home — we get it.",
     no_experience: "No experience needed — just you.",

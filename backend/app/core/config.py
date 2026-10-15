@@ -45,6 +45,7 @@ class Settings(BaseSettings):
 
     # Ключи источников; пусто — источник считается ненастроенным и пропускается
     hh_app_token: str = ""  # токен приложения с dev.hh.ru (бессрочный)
+    jooble_api_key: str = ""  # ключ Jooble (выдаётся на одну страну — см. sources.yaml → market)
     superjob_app_key: str = ""  # Secret key приложения с api.superjob.ru (заголовок X-Api-App-Id)
 
     @property

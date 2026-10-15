@@ -42,6 +42,7 @@ export interface VacancyCard {
   snippet: string | null;
   published_at: string;
   has_company_site: boolean;
+  relocation: boolean;
   sources: SourceLink[];
 }
 

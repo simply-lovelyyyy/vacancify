@@ -95,6 +95,9 @@ async def build_query(session: AsyncSession, criteria: SearchCriteria) -> Select
     if criteria.employment:
         conditions.append(_array_overlaps(MergedVacancy.employment, criteria.employment))
 
+    if criteria.relocation:
+        conditions.append(MergedVacancy.relocation.is_(True))
+
     if criteria.salary_from is not None:
         upper = func.coalesce(MergedVacancy.salary_rub_to, MergedVacancy.salary_rub_from)
         matches = upper >= criteria.salary_from

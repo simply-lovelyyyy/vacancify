@@ -5,8 +5,13 @@
 - count ≤ 100, page 0…, всего не больше 500 вакансий на запрос; 120 запросов в минуту с IP.
 - town принимает название или ID города → ID не нужны, передаём название из справочника.
 - Числовые фильтры (type_of_work, experience, place_of_work) — по одному значению.
-TODO: актуальная документация api.superjob.ru/doc/ закрыта (403) — перепроверить после
-регистрации приложения. Страница «Правила работы» (info/user_agreement.html) отдаёт 404.
+Сверено с живым API по ключу (2026-10-15, один запрос): формат совпадает с v2.20, плюс
+vacancyRichText (полный текст, HTML), phones / faxes (контакты — вычищаем), client,
+trud_vsem.is_uploded (вакансию выгрузили в «Работу России» → будет дубль у trudvsem).
+experience / place_of_work могут быть {id: 0, «Не имеет значения»} → «не указано».
+robots.txt api.superjob.ru: «Disallow: /» для всех, /2.0/vacancies/ открыт только
+AdsBot-Google-Mobile-Apps → по умолчанию robots: respect (источник не ходит), см. sources.yaml.
+TODO: актуальная документация api.superjob.ru/doc/ закрыта (403); «Правила работы» — 404.
 """
 
 from collections.abc import AsyncIterator
@@ -95,8 +100,8 @@ class SuperJobAdapter(SourceAdapter):
                 raise SkipSearch("superjob: только Россия")
         else:
             city = self.cities.get(c.city)
-            if city is None:
-                raise SkipSearch(f"superjob: неизвестный город {c.city}")
+            if city is None or city.country != "RU":
+                raise SkipSearch(f"superjob: только города России, а не {c.city}")
             params["town"] = city.name
 
         # API принимает по одному значению; несколько (OR) — собираем шире, фильтруем у себя
@@ -177,10 +182,20 @@ class SuperJobAdapter(SourceAdapter):
             experience=EXPERIENCE.get(exp_id) if exp_id is not None else None,
             schedule=frozenset(schedule),
             work_format=frozenset(work_format),
-            description=join_text(raw.get("work"), raw.get("candidat"), raw.get("compensation")),
+            # Живой API (2026-10-15) кладёт полный текст в HTML-поле vacancyRichText, а work
+            # и т. п. часто пустые — старые поля оставляем запасным вариантом
+            description=join_text(raw.get("vacancyRichText"))
+            or join_text(raw.get("work"), raw.get("candidat"), raw.get("compensation")),
             published_at=datetime.fromtimestamp(published_ts, tz=UTC),
-            raw=self.strip_personal_data(raw),
+            raw=self._clean_raw(raw),
         )
+
+    def _clean_raw(self, raw: RawVacancy) -> RawVacancy:
+        clean = self.strip_personal_data(raw)
+        clean.pop("vacancyRichText", None)  # уже в description
+        if isinstance(clean.get("client"), dict):  # о компании храним только опознавательное
+            clean["client"] = {k: clean["client"].get(k) for k in ("id", "title", "link", "url")}
+        return clean
 
     async def health(self) -> SourceHealth:
         if not self.is_configured():

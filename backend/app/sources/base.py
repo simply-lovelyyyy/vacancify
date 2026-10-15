@@ -30,6 +30,7 @@ PERSONAL_DATA_KEYS = frozenset(
         "phone",
         "phones",
         "fax",
+        "faxes",
     }
 )
 
@@ -63,6 +64,7 @@ class SourceConfig:
     robots: RobotsPolicy = RobotsPolicy.RESPECT
     requires: tuple[str, ...] = ()
     reason: str | None = None
+    market: str | None = None  # страна, на которую выдан ключ (Jooble)
 
 
 @dataclass(frozen=True)

@@ -4,6 +4,7 @@ import type { VacancyCard } from "@/lib/types";
 
 export function VacancyBadges({ card, className }: { card: VacancyCard; className?: string }) {
   const items = [
+    ...(card.relocation ? [{ key: "reloc", label: t.chips.relocation, tone: "lime" }] : []),
     ...card.work_format.map((v) => ({ key: `wf-${v}`, label: t.work_format[v], tone: v === "remote" ? "accent" : "plain" })),
     ...card.schedule
       .filter((v) => !(v === "rotation" && card.work_format.includes("rotation"))) // «Вахта» один раз

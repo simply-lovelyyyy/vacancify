@@ -41,6 +41,38 @@ CITIES: list[tuple[str, str, str, str, int, str]] = [
 ]
 
 
+# Зарубежные города: США (рынок ключа Jooble) и частые направления релокации.
+# slug, название, name_en, регион, страна (ISO 3166-1), население (тыс., округлённо — для порядка)
+FOREIGN_CITIES: list[tuple[str, str, str, str, str, int]] = [
+    ("new-york", "Нью-Йорк", "New York", "Нью-Йорк", "US", 8_300),
+    ("los-angeles", "Лос-Анджелес", "Los Angeles", "Калифорния", "US", 3_800),
+    ("chicago", "Чикаго", "Chicago", "Иллинойс", "US", 2_700),
+    ("san-francisco", "Сан-Франциско", "San Francisco", "Калифорния", "US", 800),
+    ("seattle", "Сиэтл", "Seattle", "Вашингтон", "US", 750),
+    ("austin", "Остин", "Austin", "Техас", "US", 980),
+    ("boston", "Бостон", "Boston", "Массачусетс", "US", 650),
+    ("miami", "Майами", "Miami", "Флорида", "US", 450),
+    ("toronto", "Торонто", "Toronto", "Онтарио", "CA", 2_800),
+    ("london", "Лондон", "London", "Англия", "GB", 8_900),
+    ("berlin", "Берлин", "Berlin", "Берлин", "DE", 3_700),
+    ("amsterdam", "Амстердам", "Amsterdam", "Северная Голландия", "NL", 900),
+    ("lisbon", "Лиссабон", "Lisbon", "Лиссабон", "PT", 550),
+    ("barcelona", "Барселона", "Barcelona", "Каталония", "ES", 1_600),
+    ("warsaw", "Варшава", "Warsaw", "Мазовецкое воеводство", "PL", 1_800),
+    ("prague", "Прага", "Prague", "Прага", "CZ", 1_300),
+    ("belgrade", "Белград", "Belgrade", "Белград", "RS", 1_200),
+    ("limassol", "Лимасол", "Limassol", "Лимасол", "CY", 240),
+    ("istanbul", "Стамбул", "Istanbul", "Стамбул", "TR", 15_600),
+    ("dubai", "Дубай", "Dubai", "Дубай", "AE", 3_600),
+    ("tbilisi", "Тбилиси", "Tbilisi", "Тбилиси", "GE", 1_200),
+    ("yerevan", "Ереван", "Yerevan", "Ереван", "AM", 1_100),
+    ("almaty", "Алматы", "Almaty", "Алматы", "KZ", 2_200),
+    ("astana", "Астана", "Astana", "Астана", "KZ", 1_400),
+    ("tashkent", "Ташкент", "Tashkent", "Ташкент", "UZ", 3_000),
+    ("singapore", "Сингапур", "Singapore", "Сингапур", "SG", 5_900),
+]
+
+
 async def seed() -> int:
     rows = [
         {
@@ -53,6 +85,17 @@ async def seed() -> int:
             "external_ids": {"trudvsem": f"{kladr}00000000000"},
         }
         for slug, name, name_en, region, population, kladr in CITIES
+    ] + [
+        {
+            "slug": slug,
+            "name": name,
+            "name_en": name_en,
+            "region": region,
+            "country": country,
+            "population": population * 1000,
+            "external_ids": {},
+        }
+        for slug, name, name_en, region, country, population in FOREIGN_CITIES
     ]
     stmt = insert(City).values(rows)
     stmt = stmt.on_conflict_do_update(
@@ -62,6 +105,7 @@ async def seed() -> int:
             "name_en": stmt.excluded.name_en,
             "region": stmt.excluded.region,
             "population": stmt.excluded.population,
+            "country": stmt.excluded.country,
             # сохраняем коды, которые проставил sync_city_codes
             "external_ids": City.external_ids.op("||")(stmt.excluded.external_ids),
         },

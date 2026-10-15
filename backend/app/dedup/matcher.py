@@ -6,7 +6,7 @@
 2. ИНН не противоречат, работодатель и город совпадают (блокировка);
 3. грейды совместимы (junior ≠ senior);
 4. заголовки близки (token_sort_ratio по очищенным токенам, порог настраивается);
-5. зарплаты пересекаются с допуском, даты публикации не слишком далеко;
+5. зарплаты пересекаются с допуском (даты — только если задан max_days_apart);
 6. если у обоих есть описания — они тоже похожи; итоговый балл = смесь заголовка и описания.
 """
 
@@ -29,7 +29,11 @@ class MatchConfig:
     description_min_len: int = 80  # короче — описание не учитываем
     description_weight: float = 0.4
     salary_tolerance: float = 0.15  # вилки должны пересекаться с допуском ±15 %
-    max_days_apart: int = 60
+    # Запрет по датам выключен: «Работа России» отдаёт дату создания вакансии, а SuperJob —
+    # дату переопубликации, и долгоживущие вакансии расходятся на месяцы (реальный случай:
+    # Пятёрочка, «Продавец-кассир», 2026-10-15). Старые объявления и так выпадают из склейки —
+    # кандидаты только активные карточки, а неактивными они становятся через stale_after_days.
+    max_days_apart: int | None = None
 
 
 DEFAULT_CONFIG = MatchConfig()
@@ -118,7 +122,10 @@ def compare(a: PostingView, b: PostingView, cfg: MatchConfig = DEFAULT_CONFIG) -
         return MatchResult.no("title", title)
     if not _salary_compatible(a.salary_rub, b.salary_rub, cfg.salary_tolerance):
         return MatchResult.no("salary", title)
-    if abs((a.published_at - b.published_at).days) > cfg.max_days_apart:
+    if (
+        cfg.max_days_apart is not None
+        and abs((a.published_at - b.published_at).days) > cfg.max_days_apart
+    ):
         return MatchResult.no("dates", title)
 
     score = title

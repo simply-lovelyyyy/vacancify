@@ -22,6 +22,7 @@ export function SaveButton({ card }: { card: VacancyCard }) {
     snippet: card.snippet,
     published_at: card.published_at,
     has_company_site: card.has_company_site,
+    relocation: card.relocation,
     sources: card.sources,
   };
   return (

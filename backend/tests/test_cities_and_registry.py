@@ -82,6 +82,8 @@ def test_production_config_keeps_hh_disabled() -> None:
     sources = build_sources(make_settings(sources_config=BACKEND_DIR / "sources.yaml"), CITIES)
     status = {a.name: (a.status, a.detail) for a in sources.availability}
     assert status["hh"][0] == "disabled" and "15.12.2025" in (status["hh"][1] or "")
+    # SuperJob: robots.txt запрещает /2.0/vacancies/ — источник выключен (решение 2026-10-16)
+    assert status["superjob"][0] == "disabled" and "robots.txt" in (status["superjob"][1] or "")
     assert [a.name for a in sources.adapters] == ["trudvsem", "remoteok", "company_site"]
 
 
@@ -98,3 +100,36 @@ def test_registry_reports_why_sources_are_off() -> None:
     # trudvsem — официальный API с явным исключением robots, hh — обычная проверка
     assert with_token.adapters[0].client.policy.respect_robots is True
     assert sources.adapters[0].client.policy.respect_robots is False
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("We offer a relocation package to Berlin", True),
+        ("Visa sponsorship available for the right candidate", True),
+        ("We can sponsor your visa", True),
+        ("Помощь с переездом в Дубай", True),
+        ("No visa sponsorship", False),
+        ("We do not sponsor visas or relocation", False),
+        ("Relocation is not provided", False),
+        ("Релокация не предусмотрена", False),
+        ("Без релокации", False),
+        ("Работа в офисе в Казани", False),
+        ("Очищать от снега железнодорожные пути, стрелочные переводы, переезды", False),
+        ("Организовывать перевозку имущества и переезды работников", False),
+        ("Компенсируем переезд и первый месяц аренды", True),
+        ("Переезд за счёт компании", True),
+        (None, False),
+    ],
+)
+def test_detect_relocation(text: str | None, expected: bool) -> None:
+    from app.sources.text import detect_relocation
+
+    assert detect_relocation(text) is expected
+
+
+def test_foreign_cities_match_english_names() -> None:
+    from app.sources.cities import CityDirectory, CityRef
+
+    d = CityDirectory([CityRef(None, "new-york", "Нью-Йорк", country="US", name_en="New York")])
+    assert d.by_name("New York") is d.by_name("Нью-Йорк") is d.get("new-york")

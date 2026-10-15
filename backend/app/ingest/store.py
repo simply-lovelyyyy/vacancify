@@ -16,6 +16,7 @@ from app.dedup.service import Deduplicator
 from app.domain.models import Vacancy
 from app.ingest.currency import to_rub_monthly
 from app.sources.cities import CityDirectory
+from app.sources.text import detect_relocation
 
 
 @dataclass
@@ -118,6 +119,7 @@ class VacancyStore:
             "salary_rub_from": to_rub_monthly(v.salary_from, v.salary_currency, v.salary_period),
             "salary_rub_to": to_rub_monthly(v.salary_to, v.salary_currency, v.salary_period),
             "experience": v.experience.value if v.experience else None,
+            "relocation": v.relocation or detect_relocation(v.title, v.description),
             "schedule": sorted(s.value for s in v.schedule),
             "work_format": sorted(w.value for w in v.work_format),
             "employment": sorted(e.value for e in v.employment),

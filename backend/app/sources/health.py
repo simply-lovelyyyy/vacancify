@@ -9,13 +9,15 @@ from app.db.models import SourceRun
 
 # Источник считается «не отвечает», если его последний запуск за это окно неуспешен
 DEGRADED_WINDOW = timedelta(minutes=30)
+NOT_FAILURES = ("skipped", "robots")
 
 
 async def degraded_sources(session: AsyncSession) -> list[str]:
     since = datetime.now(UTC) - DEGRADED_WINDOW
     latest = (
         select(SourceRun.source, SourceRun.status)
-        .where(SourceRun.started_at >= since, SourceRun.status != "skipped")
+        # «нечего искать» и запрет robots.txt — не сбой источника, плашку не показываем
+        .where(SourceRun.started_at >= since, SourceRun.status.not_in(NOT_FAILURES))
         .ext(distinct_on(SourceRun.source))
         .order_by(SourceRun.source, SourceRun.started_at.desc())
     )
@@ -41,7 +43,7 @@ class SourceStats:
 
 async def source_stats(session: AsyncSession, since: datetime) -> dict[str, SourceStats]:
     """Метрики по источникам из журнала source_run (пропуски «нечего искать» не считаем)."""
-    counted = and_(SourceRun.started_at >= since, SourceRun.status != "skipped")
+    counted = and_(SourceRun.started_at >= since, SourceRun.status.not_in(NOT_FAILURES))
     agg = await session.execute(
         select(
             SourceRun.source,

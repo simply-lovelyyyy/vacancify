@@ -18,11 +18,13 @@ export const ru = {
   city: {
     label: "Город",
     placeholder: "Начни вводить город",
-    all: "Вся страна",
+    all: "Вся Россия",
+    allCountry: "Вся страна: {country}",
     remote: "Удалённо отовсюду",
     notFound: "Такого города пока нет — попробуй «Вся страна»",
   },
   chips: {
+    relocation: "Релокация",
     remote: "Удалёнка",
     no_experience: "Без опыта",
     rotation: "Вахта",
@@ -31,6 +33,7 @@ export const ru = {
     shift: "Сменный график",
   },
   vibe: {
+    relocation: "Переезд? Есть варианты.",
     rotation: "Вахта? Тогда держи.",
     remote: "Работать из дома — понимаем.",
     no_experience: "Опыт не нужен — нужен ты.",

@@ -4,6 +4,7 @@
 import type { Employment, Experience, Schedule, Sort, WorkFormat } from "./types";
 
 export const DEFAULT_CITY = "moscow";
+export const DEFAULT_COUNTRY = "RU";
 
 export const EXPERIENCES: Experience[] = ["none", "lt1", "1-3", "3-6", "6+"];
 export const SCHEDULES: Schedule[] = ["full_day", "shift", "flexible", "part_time", "rotation", "side_job"];
@@ -14,12 +15,15 @@ export const PUBLISHED_WITHIN = [1, 3, 7, 30] as const;
 
 export interface Filters {
   city: string;
+  /** Страна для city=all («вся страна»); у иностранных городов — их страна. */
+  country: string;
   q: string;
   experience: Experience[];
   schedule: Schedule[];
   work_format: WorkFormat[];
   employment: Employment[];
   salary_from: number | null;
+  relocation: boolean;
   published_within: number | null;
   sort: Sort;
 }
@@ -52,12 +56,14 @@ export function parseFilters(params: RawParams): Filters {
   const sort = one("sort");
   return {
     city: one("city") || DEFAULT_CITY,
+    country: (one("country") || DEFAULT_COUNTRY).toUpperCase(),
     q: one("q") ?? "",
     experience: pick(getAll(params, "experience"), EXPERIENCES),
     schedule: pick(getAll(params, "schedule"), SCHEDULES),
     work_format: pick(getAll(params, "work_format"), WORK_FORMATS),
     employment: pick(getAll(params, "employment"), EMPLOYMENTS),
     salary_from: positiveInt(one("salary_from")),
+    relocation: ["1", "true", "yes"].includes((one("relocation") ?? "").toLowerCase()),
     published_within: positiveInt(one("published_within")),
     sort: SORTS.includes(sort as Sort) ? (sort as Sort) : "fresh",
   };
@@ -67,11 +73,13 @@ export function parseFilters(params: RawParams): Filters {
 export function toSearchParams(f: Filters, extra: Record<string, string | number> = {}): URLSearchParams {
   const p = new URLSearchParams();
   p.set("city", f.city);
+  if (f.country !== DEFAULT_COUNTRY) p.set("country", f.country);
   if (f.q.trim()) p.set("q", f.q.trim());
   for (const key of ["experience", "schedule", "work_format", "employment"] as const) {
     for (const value of [...f[key]].sort()) p.append(key, value);
   }
   if (f.salary_from) p.set("salary_from", String(f.salary_from));
+  if (f.relocation) p.set("relocation", "true");
   if (f.published_within) p.set("published_within", String(f.published_within));
   if (f.sort !== "fresh") p.set("sort", f.sort);
   for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
@@ -84,19 +92,28 @@ export function toggle<K extends MultiKey>(f: Filters, key: K, value: Filters[K]
   return { ...f, [key]: next };
 }
 
-/** Быстрые чипы главного экрана: каждый — одно значение одной группы. */
+/** Быстрые чипы главного экрана: значение одной группы или флаг. */
 export const QUICK_CHIPS = [
+  { id: "relocation", key: "relocation", value: "true" },
   { id: "remote", key: "work_format", value: "remote" },
   { id: "no_experience", key: "experience", value: "none" },
   { id: "rotation", key: "schedule", value: "rotation" },
   { id: "hybrid", key: "work_format", value: "hybrid" },
   { id: "side_job", key: "schedule", value: "side_job" },
   { id: "shift", key: "schedule", value: "shift" },
-] as const satisfies readonly { id: string; key: MultiKey; value: string }[];
+] as const satisfies readonly { id: string; key: MultiKey | "relocation"; value: string }[];
+
+export type QuickChip = (typeof QUICK_CHIPS)[number];
+
+export function toggleChip(f: Filters, chip: QuickChip): Filters {
+  if (chip.key === "relocation") return { ...f, relocation: !f.relocation };
+  return toggle(f, chip.key, chip.value as never);
+}
 
 export type QuickChipId = (typeof QUICK_CHIPS)[number]["id"];
 
-export function isChipActive(f: Filters, chip: (typeof QUICK_CHIPS)[number]): boolean {
+export function isChipActive(f: Filters, chip: QuickChip): boolean {
+  if (chip.key === "relocation") return f.relocation;
   return (f[chip.key] as string[]).includes(chip.value);
 }
 
@@ -108,6 +125,7 @@ export function activeFilterCount(f: Filters): number {
     f.work_format.length +
     f.employment.length +
     (f.salary_from ? 1 : 0) +
+    (f.relocation ? 1 : 0) +
     (f.published_within ? 1 : 0)
   );
 }
@@ -120,6 +138,7 @@ export function clearFilters(f: Filters): Filters {
     work_format: [],
     employment: [],
     salary_from: null,
+    relocation: false,
     published_within: null,
   };
 }

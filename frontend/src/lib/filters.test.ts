@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { activeFilterCount, clearFilters, parseFilters, toggle, toSearchParams } from "./filters";
+import { activeFilterCount, clearFilters, isChipActive, parseFilters, QUICK_CHIPS, toggle, toggleChip, toSearchParams } from "./filters";
 
 describe("parseFilters", () => {
   it("без параметров — город по умолчанию и пустые фильтры", () => {
     const f = parseFilters(new URLSearchParams(""));
-    expect(f).toMatchObject({ city: "moscow", q: "", schedule: [], sort: "fresh", salary_from: null });
+    expect(f).toMatchObject({ city: "moscow", country: "RU", q: "", schedule: [], sort: "fresh", salary_from: null, relocation: false });
   });
 
   it("понимает повторы, [] и запятые; пустые и неизвестные значения отбрасывает", () => {
@@ -44,5 +44,22 @@ describe("toggle / count / clear", () => {
     const cleared = clearFilters({ ...f, salary_from: 1000 });
     expect(activeFilterCount(cleared)).toBe(0);
     expect(cleared).toMatchObject({ city: "kazan", q: "курьер" });
+  });
+});
+
+describe("страна и релокация", () => {
+  it("вся страна за рубежом и флаг релокации переживают URL", () => {
+    const f = parseFilters(new URLSearchParams("city=all&country=us&relocation=true"));
+    expect(f).toMatchObject({ city: "all", country: "US", relocation: true });
+    expect(toSearchParams(f).toString()).toBe("city=all&country=US&relocation=true");
+    expect(toSearchParams(parseFilters(new URLSearchParams("city=kazan"))).toString()).toBe("city=kazan");
+  });
+
+  it("чип релокации переключает флаг и считается фильтром", () => {
+    const chip = QUICK_CHIPS.find((c) => c.id === "relocation")!;
+    const on = toggleChip(parseFilters(new URLSearchParams("city=berlin&country=DE")), chip);
+    expect(isChipActive(on, chip)).toBe(true);
+    expect(activeFilterCount(on)).toBe(1);
+    expect(clearFilters(on).relocation).toBe(false);
   });
 });

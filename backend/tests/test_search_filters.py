@@ -283,3 +283,15 @@ async def test_country_scope_includes_vacancies_from_towns_outside_directory(
     assert "Сварщик в Чистополе" not in await titles(session, SearchCriteria(city="kazan"))
     other = SearchCriteria(city=CityScope.COUNTRY, country="KZ")
     assert "Сварщик в Чистополе" not in await titles(session, other)
+
+
+async def test_relocation_filter(session: AsyncSession, dataset: list[Spec]) -> None:
+    berlin = await add_city(session, "berlin", "Берлин", country="DE")
+    reloc = await add_merged(session, "Backend Engineer", city=berlin)
+    reloc.relocation = True
+    await add_merged(session, "Frontend Engineer", city=berlin)
+    await session.flush()
+    assert await titles(session, SearchCriteria(city="berlin", relocation=True)) == {
+        "Backend Engineer"
+    }
+    assert len(await titles(session, SearchCriteria(city="berlin"))) == 2

@@ -324,3 +324,22 @@ async def test_refresh_status_endpoint_does_not_count_hits(
     assert (await client.get("/api/vacancies/refresh-status", params=params)).json() == {
         "refreshing": False
     }
+
+
+async def test_robots_runs_are_not_outages(client: AsyncClient, session: AsyncSession) -> None:
+    await add_city(session, "kazan", "Казань")
+    session.add(
+        SourceRun(
+            source="superjob",
+            trigger="on_demand",
+            started_at=datetime.now(UTC),
+            status="robots",
+            error="robots.txt запрещает api.superjob.ru",
+            criteria={},
+        )
+    )
+    await session.commit()
+    r = await client.get("/api/vacancies", params={"city": "kazan"})
+    assert r.json()["degraded_sources"] == []
+    by = {s["source"]: s for s in (await client.get("/api/sources")).json()}
+    assert by["superjob"]["last_status"] == "robots" and by["superjob"]["last_24h"]["runs"] == 0

@@ -82,6 +82,7 @@ class SalaryColumns:
 
 class FacetColumns:
     experience: Mapped[str | None] = mapped_column(String(8))
+    relocation: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     schedule: Mapped[list[str]] = mapped_column(StrArray, default=list, server_default="{}")
     work_format: Mapped[list[str]] = mapped_column(StrArray, default=list, server_default="{}")
     employment: Mapped[list[str]] = mapped_column(StrArray, default=list, server_default="{}")

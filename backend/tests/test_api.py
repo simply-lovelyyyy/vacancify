@@ -150,3 +150,21 @@ async def test_suggest(client: AsyncClient, session: AsyncSession) -> None:
     assert r.json() == ["Python-разработчик", "Разработчик 1С"]  # частые выше
     assert (await client.get("/api/suggest", params={"q": "p"})).json() == []  # слишком коротко
     assert (await client.get("/api/suggest", params={"q": "%_"})).json() == []
+
+
+async def test_relocation_param_and_card_field(
+    client: AsyncClient, session: AsyncSession, data: dict[str, int]
+) -> None:
+    from sqlalchemy import update
+
+    from app.db.models import MergedVacancy
+
+    await session.execute(
+        update(MergedVacancy).where(MergedVacancy.id == data["dev"]).values(relocation=True)
+    )
+    await session.commit()
+    r = await client.get("/api/vacancies", params={"city": "kazan", "relocation": "true"})
+    assert [i["id"] for i in r.json()["items"]] == [data["dev"]]
+    assert r.json()["items"][0]["relocation"] is True
+    r = await client.get("/api/vacancies", params={"city": "kazan", "relocation": ""})
+    assert r.json()["total"] == 2  # пустое значение — фильтр не задан

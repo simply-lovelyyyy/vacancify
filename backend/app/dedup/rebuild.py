@@ -1,5 +1,7 @@
 """Пересклеить все объявления заново (после смены порогов или правил нормализации).
 
+Заодно пересчитывает признаки, которые выводятся из текста (релокация).
+
 uv run python -m app.dedup.rebuild
 """
 
@@ -10,6 +12,7 @@ from sqlalchemy import delete, select, update
 from app.db.models import MergedVacancy, Vacancy
 from app.db.session import dispose_engine, get_sessionmaker
 from app.dedup.service import Deduplicator
+from app.sources.text import detect_relocation
 
 
 async def rebuild() -> tuple[int, int]:
@@ -21,6 +24,8 @@ async def rebuild() -> tuple[int, int]:
             await session.scalars(select(Vacancy).order_by(Vacancy.published_at, Vacancy.id))
         )
         for posting in postings:
+            # пересчитываем заново, а не «или»: иначе ложная метка старых правил останется
+            posting.relocation = detect_relocation(posting.title, posting.description)
             await dedup.assign(posting)
         await session.commit()
         cards = len(list(await session.scalars(select(MergedVacancy.id))))

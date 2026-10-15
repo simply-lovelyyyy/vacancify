@@ -117,3 +117,17 @@ async def test_throttle_spaces_requests_per_host() -> None:
     await throttle.wait("a.test", 1.0)
     await throttle.wait("b.test", 1.0)
     assert len(sleeps) == 1 and 0.9 < sleeps[0] <= 1.0
+
+
+async def test_robots_block_has_own_status_without_leaking_path() -> None:
+    from app.core.http import RobotsDisallowedError
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="User-agent: *\nDisallow: /\n")
+
+    with pytest.raises(RobotsDisallowedError) as exc:
+        await make_client(handler, respect_robots=True).get_json(
+            "https://api.example.test/secret-key/x"
+        )
+    assert exc.value.kind == "robots"
+    assert "secret-key" not in str(exc.value)

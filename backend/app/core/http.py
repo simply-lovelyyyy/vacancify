@@ -48,6 +48,12 @@ class SourceBlockedError(SourceError):
     kind = "blocked"
 
 
+class RobotsDisallowedError(SourceBlockedError):
+    """Нас не пускает robots.txt — это наше правило вежливости, а не сбой источника."""
+
+    kind = "robots"
+
+
 class SourceAuthError(SourceError):
     kind = "auth"
 
@@ -200,6 +206,29 @@ class PoliteClient:
         result: str = await self._fetch(url, None, merged, use_cache, parse)
         return result
 
+    async def post_json(
+        self,
+        url: str,
+        body: Mapping[str, Any],
+        *,
+        headers: Mapping[str, str] | None = None,
+        use_cache: bool = True,
+        cache_key_url: str | None = None,
+    ) -> Any:
+        """POST с JSON-телом (Jooble). Поиск идемпотентен, поэтому кэшируем по телу запроса.
+
+        cache_key_url — адрес для ключа кэша без секретов (у Jooble ключ API прямо в URL)."""
+
+        def parse(response: httpx.Response) -> Any:
+            try:
+                return response.json()
+            except ValueError as exc:
+                raise SourceUnavailableError(f"не JSON от {urlsplit(url).netloc}") from exc
+
+        return await self._fetch(
+            url, None, headers, use_cache, parse, body=dict(body), cache_key_url=cache_key_url
+        )
+
     async def _fetch(
         self,
         url: str,
@@ -207,23 +236,33 @@ class PoliteClient:
         headers: Mapping[str, str] | None,
         use_cache: bool,
         parse: Callable[[httpx.Response], Any],
+        *,
+        body: dict[str, Any] | None = None,
+        cache_key_url: str | None = None,
     ) -> Any:
         clean = {k: v for k, v in (params or {}).items() if v is not None and v != ""}
-        key = self._cache_key(url, clean)
+        key = self._cache_key(
+            cache_key_url or url, {**clean, **({"__body__": body} if body else {})}
+        )
         if use_cache and (cached := await self._cache.get(key)) is not None:
             return cached
 
         if self.policy.respect_robots and not await self._robots_allowed(url):
-            raise SourceBlockedError(f"robots.txt запрещает {url}")
+            # только хост: в пути бывают секреты (у Jooble ключ API — часть URL)
+            raise RobotsDisallowedError(f"robots.txt запрещает {urlsplit(url).netloc}")
 
-        response = await self._request(url, clean, headers)
+        response = await self._request(url, clean, headers, body)
         data = parse(response)
         if use_cache and self.policy.cache_ttl_s > 0:
             await self._cache.set(key, data, self.policy.cache_ttl_s)
         return data
 
     async def _request(
-        self, url: str, params: dict[str, Any], headers: Mapping[str, str] | None
+        self,
+        url: str,
+        params: dict[str, Any],
+        headers: Mapping[str, str] | None,
+        body: dict[str, Any] | None = None,
     ) -> httpx.Response:
         host = urlsplit(url).netloc
         attempt = 0
@@ -231,7 +270,10 @@ class PoliteClient:
             await self._throttle.wait(host, self.policy.min_interval_s)
             started = time.monotonic()
             try:
-                response = await self._client.get(url, params=params, headers=headers)
+                if body is None:
+                    response = await self._client.get(url, params=params, headers=headers)
+                else:
+                    response = await self._client.post(url, json=body, headers=headers)
             except httpx.TimeoutException as exc:
                 error: SourceError = SourceTimeoutError(f"таймаут {host}")
                 retry_after = None

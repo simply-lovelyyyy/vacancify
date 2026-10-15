@@ -188,10 +188,11 @@ def test_same_source_is_never_merged() -> None:
     assert compare(view(a), view(b)).reason == "same_source"
 
 
-def test_old_repost_is_not_merged() -> None:
+def test_date_veto_is_optional() -> None:
     a = REAL["Пекарь"]
     b = twin(a, published_at=a.published_at + timedelta(days=200))
-    assert compare(view(a), view(b)).reason == "dates"
+    assert compare(view(a), view(b)).is_match  # по умолчанию даты не мешают
+    assert compare(view(a), view(b), MatchConfig(max_days_apart=60)).reason == "dates"
 
 
 # --- группы ---------------------------------------------------------------------------------

@@ -94,6 +94,7 @@ def build_card(merged: MergedVacancy, postings: Sequence[Vacancy]) -> None:
               "salary_rub_from", "salary_rub_to"):  # fmt: skip
         setattr(merged, f, getattr(with_salary, f) if with_salary else None)
     merged.experience = next((p.experience for p in ordered if p.experience), None)
+    merged.relocation = any(p.relocation for p in ordered)
     # Признаки объединяем: если хоть один источник говорит «удалёнка», карточка найдётся по ней
     merged.schedule = sorted({s for p in ordered for s in p.schedule})
     merged.work_format = sorted({w for p in ordered for w in p.work_format})
@@ -135,6 +136,9 @@ class Deduplicator:
             select(MergedVacancy)
             .where(
                 MergedVacancy.employer_id == posting.employer_id,
+                MergedVacancy.is_active.is_(
+                    True
+                ),  # со скрытыми устаревшими карточками не склеиваем
                 city_cond,
                 MergedVacancy.id != (posting.merged_id or 0),
             )

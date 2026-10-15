@@ -9,6 +9,7 @@ import { RefreshWatcher } from "./refresh-watcher";
 import { ResultsList } from "./results-list";
 
 function vibe(f: Filters): string {
+  if (f.relocation) return t.vibe.relocation;
   if (f.schedule.includes("rotation") || f.work_format.includes("rotation")) return t.vibe.rotation;
   if (f.work_format.includes("remote") || f.city === "remote") return t.vibe.remote;
   if (f.experience.includes("none")) return t.vibe.no_experience;
@@ -67,6 +68,7 @@ function EmptyState({ filters }: { filters: Filters }) {
     suggestions.push({ label: t.empty.resetAll, href: href(clearFilters(filters)) });
   if (filters.city !== "all" && filters.city !== "remote")
     suggestions.push({ label: t.empty.tryCountry, href: href({ ...filters, city: "all" }) });
+  if (filters.relocation) suggestions.push({ label: t.chips.relocation + " ✕", href: href({ ...filters, relocation: false }) });
 
   return (
     <div className="animate-rise rounded-[28px] bg-surface px-6 py-10 text-center shadow-card ring-1 ring-line/60">

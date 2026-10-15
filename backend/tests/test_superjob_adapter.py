@@ -111,3 +111,20 @@ def test_not_configured_without_key() -> None:
 
     status = {a.name: a.status for a in build_sources(make_settings(), CITIES).availability}
     assert status["superjob"] == "not_configured"
+
+
+def test_live_fixture() -> None:
+    """Настоящий ответ API: всё нормализуется, текст берётся из vacancyRichText, контактов нет."""
+    a = adapter()
+    live = fixture("superjob/kazan_live.json")["objects"]
+    vacancies = [a.normalize(o) for o in live]
+    assert a.stats.unknown_values == {}
+    assert all(v.city_slug == "kazan" for v in vacancies)
+    cashier = next(v for v in vacancies if v.title == "Продавец-кассир")
+    assert cashier.employer == "Пятёрочка"
+    assert (cashier.salary_from, cashier.salary_to) == (52000, 68000)
+    assert cashier.description and cashier.description.startswith("«Пятерочка» приглашает")
+    assert cashier.experience is None  # {id: 0, «Не имеет значения»}
+    for v in vacancies:
+        assert not {"phones", "phone", "faxes", "vacancyRichText"} & v.raw.keys()
+        assert set(v.raw["client"]) <= {"id", "title", "link", "url"}

@@ -16,6 +16,7 @@ class CityRef:
     name: str
     region: str | None = None
     country: str = "RU"
+    name_en: str | None = None
     external_ids: dict[str, str] = field(default_factory=dict)
 
 
@@ -28,7 +29,10 @@ def normalize_city_name(name: str) -> str:
 class CityDirectory:
     def __init__(self, cities: list[CityRef]) -> None:
         self._by_slug = {c.slug: c for c in cities}
-        self._by_name = {normalize_city_name(c.name): c for c in cities}
+        # Иностранные источники пишут города по-английски («New York, NY») — ищем и так
+        self._by_name = {
+            normalize_city_name(n): c for c in cities for n in (c.name_en, c.name) if n
+        }
         self._by_ext: dict[tuple[str, str], CityRef] = {
             (source, code): c for c in cities for source, code in c.external_ids.items()
         }
@@ -70,6 +74,7 @@ async def load_city_directory(session: AsyncSession) -> CityDirectory:
                 name=c.name,
                 region=c.region,
                 country=c.country,
+                name_en=c.name_en,
                 external_ids=dict(c.external_ids or {}),
             )
             for c in rows

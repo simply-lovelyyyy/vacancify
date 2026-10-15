@@ -58,7 +58,16 @@ sources:
     note: >-
       Ключ приложения в X-Api-App-Id. Актуальная документация (api.superjob.ru/doc/) закрыта до
       регистрации — адаптер написан по v2.20, TODO перепроверить. Правила работы: ссылка 404, TODO.
-  jooble: { status: disabled, mode: api, requires: [JOOBLE_API_KEY], reason: "отложен: официальная документация за Cloudflare, сторонние описания противоречат друг другу — ждём ключ и документацию" }
+  jooble:
+    status: api_only
+    mode: api
+    requires: [JOOBLE_API_KEY]
+    market: US # ключ выдан для США: ru.jooble.org/api отвечает 401
+    min_interval_s: 1.0
+    max_results: 200
+    note: >-
+      Формат сверен с живым API по ключу (официальная документация за Cloudflare).
+      Ссылки ведут на страницу Jooble, исходный сайт — в raw.source. TODO: условия API.
   remoteok:
     status: api_only
     mode: api

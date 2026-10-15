@@ -47,6 +47,7 @@ class VacancyCard(BaseModel):
     snippet: str | None
     published_at: datetime
     has_company_site: bool
+    relocation: bool  # предлагают переезд / визовую поддержку (определено по тексту)
     sources: list[SourceLinkOut]
 
     @classmethod
@@ -85,6 +86,7 @@ def _card_fields(m: MergedVacancy) -> dict[str, object]:
         "snippet": m.snippet,
         "published_at": m.published_at,
         "has_company_site": m.has_company_site,
+        "relocation": m.relocation,
         "sources": [
             SourceLinkOut(
                 source=p.source,

@@ -49,16 +49,29 @@ sources:
 
   # --- дополнительные источники ---
   superjob:
-    status: api_only
+    # Выключен решением владельца проекта (2026-10-16): robots.txt api.superjob.ru запрещает
+    # /2.0/vacancies/ всем, кроме AdsBot-Google-Mobile-Apps, — соблюдаем. Ключ и адаптер готовы:
+    # включить — status: api_only (robots.txt при этом по-прежнему проверяется).
+    status: disabled
+    reason: "robots.txt api.superjob.ru запрещает /2.0/vacancies/ — соблюдаем"
     mode: api
     requires: [SUPERJOB_APP_KEY]
     min_interval_s: 0.5 # лимит API — 120 запросов в минуту с IP
     max_results: 500 # API отдаёт не больше 500 на запрос
     docs: https://api.superjob.ru
     note: >-
-      Ключ приложения в X-Api-App-Id. Актуальная документация (api.superjob.ru/doc/) закрыта до
-      регистрации — адаптер написан по v2.20, TODO перепроверить. Правила работы: ссылка 404, TODO.
-  jooble: { status: disabled, mode: api, requires: [JOOBLE_API_KEY], reason: "отложен: официальная документация за Cloudflare, сторонние описания противоречат друг другу — ждём ключ и документацию" }
+      Ключ приложения в X-Api-App-Id. Формат сверен с живым API по ключу (v2.20 + vacancyRichText).
+      Актуальная документация (api.superjob.ru/doc/) закрыта (403), правила работы — 404.
+  jooble:
+    status: api_only
+    mode: api
+    requires: [JOOBLE_API_KEY]
+    market: US # ключ выдан для США: ru.jooble.org/api отвечает 401
+    min_interval_s: 1.0
+    max_results: 200
+    note: >-
+      Формат сверен с живым API по ключу (официальная документация за Cloudflare).
+      Ссылки ведут на страницу Jooble, исходный сайт — в raw.source. TODO: условия API.
   remoteok:
     status: api_only
     mode: api

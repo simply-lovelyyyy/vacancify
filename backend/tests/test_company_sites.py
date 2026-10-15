@@ -262,7 +262,7 @@ async def test_jsonld_crawl_respects_robots_and_uses_sitemap() -> None:
     assert "https://career.example.ru/vacancies/it/2/" in requests
     # закрытый robots.txt сайт не трогаем дальше robots.txt и фиксируем это в статистике
     assert not any(u.startswith("https://closed.example.ru/jobs") for u in requests)
-    assert adapter.stats.unknown_values == {"employer_error": {"Закрытый: blocked"}}
+    assert adapter.stats.unknown_values == {"employer_error": {"Закрытый: robots"}}
 
 
 async def test_greenhouse_strategy_end_to_end() -> None:
