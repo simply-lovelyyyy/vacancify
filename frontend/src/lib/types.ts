@@ -18,6 +18,7 @@ export interface Salary {
   to: number | null;
   currency: string | null;
   gross: boolean | null;
+  period: "month" | "year" | "hour" | "shift" | "rotation" | "service" | null;
 }
 
 export interface SourceLink {

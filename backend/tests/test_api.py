@@ -80,7 +80,13 @@ async def test_invalid_values_get_human_errors(client: AsyncClient, data: dict[s
 async def test_card_shape(client: AsyncClient, data: dict[str, int]) -> None:
     r = await client.get("/api/vacancies", params={"city": "kazan", "work_format": "remote"})
     [card] = r.json()["items"]
-    assert card["salary"] == {"from": 150_000, "to": None, "currency": "RUB", "gross": None}
+    assert card["salary"] == {
+        "from": 150_000,
+        "to": None,
+        "currency": "RUB",
+        "gross": None,
+        "period": None,
+    }
     assert card["has_company_site"] is True
     assert [s["label"] for s in card["sources"]] == ["hh.ru", "Работа России", "Сайт компании"]
     assert "description" not in card

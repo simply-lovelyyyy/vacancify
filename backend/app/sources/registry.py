@@ -18,12 +18,18 @@ from app.sources.base import (
     SourceStatus,
 )
 from app.sources.cities import CityDirectory
+from app.sources.company_sites.adapter import CompanySitesAdapter
 from app.sources.hh import HhAdapter
+from app.sources.remoteok import RemoteOkAdapter
+from app.sources.superjob import SuperJobAdapter
 from app.sources.trudvsem import TrudvsemAdapter
 
 ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     HhAdapter.name: HhAdapter,
     TrudvsemAdapter.name: TrudvsemAdapter,
+    RemoteOkAdapter.name: RemoteOkAdapter,
+    SuperJobAdapter.name: SuperJobAdapter,
+    CompanySitesAdapter.name: CompanySitesAdapter,
 }
 
 

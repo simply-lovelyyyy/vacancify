@@ -1,0 +1,25 @@
+# Работодатели, чьи вакансии собираем с их собственных сайтов («Есть на сайте компании»).
+#
+# strategy:
+#   greenhouse / lever — публичные API систем найма (token — имя доски/сайта в ATS);
+#   jsonld — careers_url (страница со списком вакансий) → страницы вакансий → schema.org JobPosting.
+# cities — slug городов, для поисков по которым имеет смысл заходить к работодателю;
+# remote — у компании есть удалённые вакансии.
+#
+# Каждый сайт проверен вручную 2026-10-15: robots.txt разрешает раздел вакансий, данные есть.
+# Не подошли (robots.txt закрывает раздел вакансий): yandex.ru/jobs, career.ozon.ru, hr.mts.ru,
+# career.x5.ru, job.alfabank.ru, career.tbank.ru. Нет JobPosting на страницах: team.vk.company.
+# TODO: автоматический «разведчик» работодателей города через 2ГИС / Яндекс Карты (нужны ключи).
+
+employers:
+  - name: Авито
+    strategy: jsonld
+    careers_url: https://career.avito.com/vacancies/
+    sitemap_url: https://career.avito.com/sitemap.xml
+    cities: [moscow, spb]
+    max_pages: 30
+
+  - name: GitLab
+    strategy: greenhouse
+    token: gitlab
+    remote: true # all-remote компания

@@ -24,12 +24,16 @@ RATES_PER_RUB: dict[str, float] = {
 def to_rub_monthly(
     amount: int | None, currency: str | None, period: SalaryPeriod | str | None
 ) -> int | None:
-    """Только месячные (или без указания периода) суммы: часовую ставку с месячной не сравнить."""
+    """Месячные (или без периода) и годовые суммы; часовую ставку с месячной честно не сравнить."""
     if amount is None or currency is None:
         return None
-    if period not in (None, SalaryPeriod.MONTH):
+    if period == SalaryPeriod.YEAR:
+        monthly = amount / 12
+    elif period in (None, SalaryPeriod.MONTH):
+        monthly = float(amount)
+    else:
         return None
     rate = RATES_PER_RUB.get(currency)
     if not rate:
         return None
-    return round(amount / rate)
+    return round(monthly / rate)

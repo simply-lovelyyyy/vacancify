@@ -18,9 +18,14 @@ export function formatSalary(salary: Salary | null): string | null {
   return `${text} ${sign}`.trim();
 }
 
+/** «в год · до вычета» — период (если не месяц) и налоги, если источник их указал. */
 export function salaryNote(salary: Salary | null): string | null {
-  if (salary?.gross == null) return null;
-  return salary.gross ? t.card.gross : t.card.net;
+  if (!salary) return null;
+  const parts = [
+    salary.period && salary.period !== "month" ? t.card.period[salary.period] : null,
+    salary.gross == null ? null : salary.gross ? t.card.gross : t.card.net,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
 }
 
 /** «сегодня» / «вчера» / «3 дня назад» / «12 марта». */

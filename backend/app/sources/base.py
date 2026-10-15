@@ -19,7 +19,19 @@ from app.sources.cities import CityDirectory
 RawVacancy = dict[str, Any]
 
 # Поля с персональными данными рекрутеров (телефоны, имена) — не сохраняем даже в raw
-PERSONAL_DATA_KEYS = frozenset({"contacts", "contact_list", "contact_person", "contact_email"})
+PERSONAL_DATA_KEYS = frozenset(
+    {
+        "contacts",
+        "contact_list",
+        "contact_person",
+        "contact_email",
+        "contact",
+        "email",
+        "phone",
+        "phones",
+        "fax",
+    }
+)
 
 
 class SourceStatus(StrEnum):

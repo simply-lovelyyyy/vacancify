@@ -35,6 +35,7 @@ class Employment(StrEnum):
 
 class SalaryPeriod(StrEnum):
     MONTH = "month"
+    YEAR = "year"  # так публикуют зарубежные площадки (RemoteOK, Greenhouse)
     SHIFT = "shift"
     HOUR = "hour"
     ROTATION = "rotation"  # за вахту

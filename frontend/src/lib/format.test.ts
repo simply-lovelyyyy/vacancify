@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { plural } from "@/i18n";
 import { ru } from "@/i18n/ru";
-import { formatSalary, relativeDate } from "./format";
+import { formatSalary, relativeDate, salaryNote } from "./format";
 
 const nbsp = (s: string | null) => s?.replace(/[  ]/g, " ");
 
 describe("formatSalary", () => {
   it("вилка, «от», «до», одна сумма и неизвестная зарплата", () => {
-    expect(nbsp(formatSalary({ from: 52000, to: 68000, currency: "RUB", gross: null }))).toBe("52 000 – 68 000 ₽");
-    expect(nbsp(formatSalary({ from: 52000, to: null, currency: "RUB", gross: true }))).toBe("от 52 000 ₽");
-    expect(nbsp(formatSalary({ from: null, to: 90000, currency: "USD", gross: null }))).toBe("до 90 000 $");
-    expect(nbsp(formatSalary({ from: 60000, to: 60000, currency: "RUB", gross: null }))).toBe("60 000 ₽");
+    expect(nbsp(formatSalary({ from: 52000, to: 68000, currency: "RUB", gross: null, period: null }))).toBe("52 000 – 68 000 ₽");
+    expect(nbsp(formatSalary({ from: 52000, to: null, currency: "RUB", gross: true, period: null }))).toBe("от 52 000 ₽");
+    expect(nbsp(formatSalary({ from: null, to: 90000, currency: "USD", gross: null, period: null }))).toBe("до 90 000 $");
+    expect(nbsp(formatSalary({ from: 60000, to: 60000, currency: "RUB", gross: null, period: null }))).toBe("60 000 ₽");
     expect(formatSalary(null)).toBeNull();
+  });
+
+  it("подпись периода и налогов", () => {
+    expect(salaryNote({ from: 300, to: 400, currency: "RUB", gross: false, period: "hour" })).toBe("в час · на руки");
+    expect(salaryNote({ from: 9e4, to: null, currency: "USD", gross: null, period: "year" })).toBe("в год");
+    expect(salaryNote({ from: 9e4, to: null, currency: "RUB", gross: null, period: "month" })).toBeNull();
   });
 });
 

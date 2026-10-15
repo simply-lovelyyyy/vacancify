@@ -1,0 +1,341 @@
+{
+ "_fixture_note": "objects[0] — официальный пример из документации SuperJob API v2.20; остальные — синтетические по описанию полей (ключа API пока нет). Контакты в objects[1] — заведомо фиктивные, проверяют их удаление.",
+ "objects": [
+  {
+   "id": 25746005,
+   "id_client": 544932,
+   "payment_from": 0,
+   "payment_to": 0,
+   "date_pub_to": 1371640666,
+   "date_archived": 1371640666,
+   "date_published": 1371554266,
+   "address": null,
+   "payment": null,
+   "profession": "Специалист по согласованиям",
+   "work": "1. Подготовка, согласование с Комитетами и службами...",
+   "metro": [
+    {
+     "id": 229,
+     "title": "Сенная площадь",
+     "id_metro_line": 2
+    }
+   ],
+   "currency": "rub",
+   "moveable": true,
+   "agreement": true,
+   "anonymous": false,
+   "type_of_work": {
+    "id": 6,
+    "title": "Полный рабочий день"
+   },
+   "place_of_work": {
+    "id": 1,
+    "title": "на территории работодателя"
+   },
+   "education": {
+    "id": 2,
+    "title": "Высшее"
+   },
+   "experience": {
+    "id": 3,
+    "title": "от 3 лет"
+   },
+   "maritalstatus": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "children": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "already_sent_on_vacancy": false,
+   "languages": [],
+   "driving_licence": [],
+   "catalogues": [
+    {
+     "id": 438,
+     "title": "Продажи",
+     "positions": [
+      {
+       "id": 441,
+       "title": "Бытовая техника, электроника, фото, видео"
+      }
+     ]
+    }
+   ],
+   "agency": {
+    "id": 1,
+    "title": "Прямой работодатель"
+   },
+   "town": {
+    "id": 14,
+    "title": "Санкт-Петербург",
+    "declension": "в Санкт-Петербурге",
+    "genitive": "Санкт-Петербурга"
+   },
+   "client_logo": "https://public.superjob.ru/images/clients_logos.ru/544932.gif",
+   "age_from": 35,
+   "age_to": 45,
+   "gender": {
+    "id": 3,
+    "title": "женский"
+   },
+   "firm_name": "Комплекс Галерная 5",
+   "firm_activity": "ООО «Комплекс Галерная 5» – дочернее общество...",
+   "link": "https://www.superjob.ru/vakansii/specialist-po-soglasovaniyam-25746005-130520.html"
+  },
+  {
+   "id": 90000001,
+   "id_client": 544932,
+   "payment_from": 90000,
+   "payment_to": 120000,
+   "date_pub_to": 1371640666,
+   "date_archived": 1371640666,
+   "date_published": 1792000000,
+   "address": null,
+   "payment": null,
+   "profession": "Курьер (вахта 15/15)",
+   "work": "Доставка заказов",
+   "metro": [
+    {
+     "id": 229,
+     "title": "Сенная площадь",
+     "id_metro_line": 2
+    }
+   ],
+   "currency": "rub",
+   "moveable": true,
+   "agreement": false,
+   "anonymous": false,
+   "type_of_work": {
+    "id": 9,
+    "title": "вахтовым методом"
+   },
+   "place_of_work": {
+    "id": 1,
+    "title": "на территории работодателя"
+   },
+   "education": {
+    "id": 2,
+    "title": "Высшее"
+   },
+   "experience": {
+    "id": 1,
+    "title": "без опыта"
+   },
+   "maritalstatus": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "children": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "already_sent_on_vacancy": false,
+   "languages": [],
+   "driving_licence": [],
+   "catalogues": [
+    {
+     "id": 438,
+     "title": "Продажи",
+     "positions": [
+      {
+       "id": 441,
+       "title": "Бытовая техника, электроника, фото, видео"
+      }
+     ]
+    }
+   ],
+   "agency": {
+    "id": 1,
+    "title": "Прямой работодатель"
+   },
+   "town": {
+    "id": 4,
+    "title": "Казань"
+   },
+   "client_logo": "https://public.superjob.ru/images/clients_logos.ru/544932.gif",
+   "age_from": 35,
+   "age_to": 45,
+   "gender": {
+    "id": 3,
+    "title": "женский"
+   },
+   "firm_name": "ООО «Ромашка»",
+   "firm_activity": "ООО «Комплекс Галерная 5» – дочернее общество...",
+   "link": "https://www.superjob.ru/vakansii/kurer-90000001.html",
+   "candidat": "Ответственность",
+   "compensation": "Проживание за счёт компании",
+   "contact": "Иван Петров",
+   "phone": "9001234567",
+   "email": "hr@example.com"
+  },
+  {
+   "id": 90000002,
+   "id_client": 544932,
+   "payment_from": 45000,
+   "payment_to": 0,
+   "date_pub_to": 1371640666,
+   "date_archived": 1371640666,
+   "date_published": 1792100000,
+   "address": null,
+   "payment": null,
+   "profession": "Оператор чата",
+   "work": "1. Подготовка, согласование с Комитетами и службами...",
+   "metro": [
+    {
+     "id": 229,
+     "title": "Сенная площадь",
+     "id_metro_line": 2
+    }
+   ],
+   "currency": "rub",
+   "moveable": true,
+   "agreement": false,
+   "anonymous": false,
+   "type_of_work": {
+    "id": 10,
+    "title": "Неполный рабочий день"
+   },
+   "place_of_work": {
+    "id": 2,
+    "title": "на дому"
+   },
+   "education": {
+    "id": 2,
+    "title": "Высшее"
+   },
+   "experience": {
+    "id": 2,
+    "title": "от 1 года"
+   },
+   "maritalstatus": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "children": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "already_sent_on_vacancy": false,
+   "languages": [],
+   "driving_licence": [],
+   "catalogues": [
+    {
+     "id": 438,
+     "title": "Продажи",
+     "positions": [
+      {
+       "id": 441,
+       "title": "Бытовая техника, электроника, фото, видео"
+      }
+     ]
+    }
+   ],
+   "agency": {
+    "id": 1,
+    "title": "Прямой работодатель"
+   },
+   "town": {
+    "id": 1,
+    "title": "Москва"
+   },
+   "client_logo": "https://public.superjob.ru/images/clients_logos.ru/544932.gif",
+   "age_from": 35,
+   "age_to": 45,
+   "gender": {
+    "id": 3,
+    "title": "женский"
+   },
+   "firm_name": "Сервис Плюс",
+   "firm_activity": "ООО «Комплекс Галерная 5» – дочернее общество...",
+   "link": "https://www.superjob.ru/vakansii/operator-90000002.html"
+  },
+  {
+   "id": 90000003,
+   "id_client": 544932,
+   "payment_from": 0,
+   "payment_to": 0,
+   "date_pub_to": 1371640666,
+   "date_archived": 1371640666,
+   "date_published": 1371554266,
+   "address": null,
+   "payment": null,
+   "profession": "Архивная",
+   "work": "1. Подготовка, согласование с Комитетами и службами...",
+   "metro": [
+    {
+     "id": 229,
+     "title": "Сенная площадь",
+     "id_metro_line": 2
+    }
+   ],
+   "currency": "rub",
+   "moveable": true,
+   "agreement": true,
+   "anonymous": false,
+   "type_of_work": {
+    "id": 6,
+    "title": "Полный рабочий день"
+   },
+   "place_of_work": {
+    "id": 1,
+    "title": "на территории работодателя"
+   },
+   "education": {
+    "id": 2,
+    "title": "Высшее"
+   },
+   "experience": {
+    "id": 3,
+    "title": "от 3 лет"
+   },
+   "maritalstatus": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "children": {
+    "id": 0,
+    "title": "не имеет значения"
+   },
+   "already_sent_on_vacancy": false,
+   "languages": [],
+   "driving_licence": [],
+   "catalogues": [
+    {
+     "id": 438,
+     "title": "Продажи",
+     "positions": [
+      {
+       "id": 441,
+       "title": "Бытовая техника, электроника, фото, видео"
+      }
+     ]
+    }
+   ],
+   "agency": {
+    "id": 1,
+    "title": "Прямой работодатель"
+   },
+   "town": {
+    "id": 14,
+    "title": "Санкт-Петербург",
+    "declension": "в Санкт-Петербурге",
+    "genitive": "Санкт-Петербурга"
+   },
+   "client_logo": "https://public.superjob.ru/images/clients_logos.ru/544932.gif",
+   "age_from": 35,
+   "age_to": 45,
+   "gender": {
+    "id": 3,
+    "title": "женский"
+   },
+   "firm_name": "Комплекс Галерная 5",
+   "firm_activity": "ООО «Комплекс Галерная 5» – дочернее общество...",
+   "link": "https://www.superjob.ru/vakansii/specialist-po-soglasovaniyam-25746005-130520.html",
+   "is_archive": true
+  }
+ ],
+ "total": 4,
+ "more": false
+}

@@ -23,6 +23,7 @@ class SalaryOut(BaseModel):
     to: int | None
     currency: str | None
     gross: bool | None
+    period: str | None  # month | year | hour | shift | rotation | service; None — не указан
 
 
 class SourceLinkOut(BaseModel):
@@ -69,7 +70,11 @@ def _card_fields(m: MergedVacancy) -> dict[str, object]:
         "employer": m.employer_name,
         "city": CityOut.from_db(m.city) if m.city else None,
         "salary": SalaryOut(
-            from_=m.salary_from, to=m.salary_to, currency=m.salary_currency, gross=m.salary_gross
+            from_=m.salary_from,
+            to=m.salary_to,
+            currency=m.salary_currency,
+            gross=m.salary_gross,
+            period=m.salary_period,
         )
         if has_salary
         else None,

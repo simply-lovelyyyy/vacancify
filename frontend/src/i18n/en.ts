@@ -93,6 +93,7 @@ export const en: Dictionary = {
     salaryFrom: "from {from}",
     salaryTo: "up to {to}",
     gross: "gross",
+    period: { year: "per year", hour: "per hour", shift: "per shift", rotation: "per rotation", service: "per service" },
     net: "net",
     foundOn: "Found on:",
     companySite: "company site",

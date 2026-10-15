@@ -35,6 +35,7 @@ class Settings(BaseSettings):
 
     # Ключи источников; пусто — источник считается ненастроенным и пропускается
     hh_app_token: str = ""  # токен приложения с dev.hh.ru (бессрочный)
+    superjob_app_key: str = ""  # Secret key приложения с api.superjob.ru (заголовок X-Api-App-Id)
 
     @property
     def user_agent(self) -> str:

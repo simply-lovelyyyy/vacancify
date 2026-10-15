@@ -10,6 +10,7 @@ MOSCOW = ZoneInfo("Europe/Moscow")
 _BLOCK_TAGS = re.compile(r"(?i)<\s*(br|/p|/li|/div|/h[1-6]|/tr)\s*/?>")
 _LI = re.compile(r"(?i)<\s*li[^>]*>")
 _TAGS = re.compile(r"<[^>]+>")
+_DANGLING_TAG = re.compile(r"<[^>]*$")  # оборванная разметка в конце (обрезанный источником текст)
 _SPACES = re.compile(r"[ \t ]+")
 _NEWLINES = re.compile(r"\n\s*\n+")
 
@@ -19,11 +20,26 @@ def html_to_text(value: str | None) -> str | None:
         return None
     text = _BLOCK_TAGS.sub("\n", value)
     text = _LI.sub("\n• ", text)
-    text = html.unescape(_TAGS.sub("", text))
+    text = html.unescape(_DANGLING_TAG.sub("", _TAGS.sub("", text)))
     text = _SPACES.sub(" ", text)
     text = "\n".join(line.strip() for line in text.splitlines())
     text = _NEWLINES.sub("\n\n", text).strip()
     return text or None
+
+
+_MOJIBAKE = re.compile("[ÃÂâ][\u0080-\u00bf\u2018-\u203a\u0152-\u0178\u20ac\u2122]")
+
+
+def fix_mojibake(value: str | None) -> str | None:
+    """UTF-8, прочитанный как latin-1/cp1252 («MÃ©xico» → «México»). Не уверены — не трогаем."""
+    if not value or not _MOJIBAKE.search(value):
+        return value
+    for codec in ("cp1252", "latin-1"):
+        try:
+            return value.encode(codec).decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            continue
+    return value
 
 
 def join_text(*parts: str | None) -> str | None:

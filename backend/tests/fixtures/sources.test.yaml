@@ -47,11 +47,37 @@ sources:
       Обращаемся только к описанным в документации методам /api/v1/vacancies.
     docs: https://trudvsem.ru/opendata/api
 
-  # --- этап 5 ---
-  superjob: { status: disabled, mode: api, requires: [SUPERJOB_APP_KEY], reason: "этап 5" }
-  jooble: { status: disabled, mode: api, requires: [JOOBLE_API_KEY], reason: "этап 5" }
-  remoteok: { status: disabled, mode: api, reason: "этап 5" }
-  company_site: { status: disabled, mode: html, reason: "этап 5" }
+  # --- дополнительные источники ---
+  superjob:
+    status: api_only
+    mode: api
+    requires: [SUPERJOB_APP_KEY]
+    min_interval_s: 0.5 # лимит API — 120 запросов в минуту с IP
+    max_results: 500 # API отдаёт не больше 500 на запрос
+    docs: https://api.superjob.ru
+    note: >-
+      Ключ приложения в X-Api-App-Id. Актуальная документация (api.superjob.ru/doc/) закрыта до
+      регистрации — адаптер написан по v2.20, TODO перепроверить. Правила работы: ссылка 404, TODO.
+  jooble: { status: disabled, mode: api, requires: [JOOBLE_API_KEY], reason: "отложен: официальная документация за Cloudflare, сторонние описания противоречат друг другу — ждём ключ и документацию" }
+  remoteok:
+    status: api_only
+    mode: api
+    min_interval_s: 1.0 # robots.txt: Crawl-delay: 1
+    max_results: 100
+    docs: https://remoteok.com/api
+    note: >-
+      Условия API (первый элемент ответа): ссылаться на вакансию на Remote OK без nofollow
+      и упоминать «Remote OK» как источник; логотип — только с письменного разрешения.
+      Фронтенд открывает ссылки с rel="noopener" и referrerPolicy="origin".
+  company_site:
+    status: enabled # HTML-страницы карьерных сайтов + публичные API ATS
+    mode: html
+    min_interval_s: 1.5
+    timeout_s: 30
+    max_results: 300
+    note: >-
+      Работодатели — company_sites.yaml. robots.txt соблюдается для каждого сайта; JSON-LD
+      schema.org/JobPosting — разметка, которую компании публикуют для поисковиков.
 
   # --- не подключаем ---
   linkedin: { status: disabled, mode: html, reason: "нет публичного API поиска вакансий; ToS запрещает скрейпинг (TODO: сверить с актуальными ToS на этапе 5)" }

@@ -98,6 +98,7 @@ export const ru = {
     salaryFrom: "от {from}",
     salaryTo: "до {to}",
     gross: "до вычета",
+    period: { year: "в год", hour: "в час", shift: "за смену", rotation: "за вахту", service: "за услугу" } as Record<string, string>,
     net: "на руки",
     foundOn: "Найдено на:",
     companySite: "сайт компании",

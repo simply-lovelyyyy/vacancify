@@ -146,6 +146,42 @@ class PoliteClient:
         headers: Mapping[str, str] | None = None,
         use_cache: bool = True,
     ) -> Any:
+        def parse(response: httpx.Response) -> Any:
+            try:
+                return response.json()
+            except ValueError as exc:
+                raise SourceUnavailableError(f"не JSON от {url}") from exc
+
+        return await self._fetch(url, params, headers, use_cache, parse)
+
+    async def get_text(
+        self,
+        url: str,
+        *,
+        headers: Mapping[str, str] | None = None,
+        use_cache: bool = True,
+        max_bytes: int = 3_000_000,
+    ) -> str:
+        """HTML/XML страницы (сайты компаний, sitemap). Слишком большие ответы обрезаются."""
+        merged = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.5"}
+        merged.update(headers or {})
+
+        def parse(response: httpx.Response) -> str:
+            return response.content[:max_bytes].decode(
+                response.encoding or "utf-8", errors="replace"
+            )
+
+        result: str = await self._fetch(url, None, merged, use_cache, parse)
+        return result
+
+    async def _fetch(
+        self,
+        url: str,
+        params: Params | None,
+        headers: Mapping[str, str] | None,
+        use_cache: bool,
+        parse: Callable[[httpx.Response], Any],
+    ) -> Any:
         clean = {k: v for k, v in (params or {}).items() if v is not None and v != ""}
         key = self._cache_key(url, clean)
         if use_cache and (cached := await self._cache.get(key)) is not None:
@@ -155,10 +191,7 @@ class PoliteClient:
             raise SourceBlockedError(f"robots.txt запрещает {url}")
 
         response = await self._request(url, clean, headers)
-        try:
-            data = response.json()
-        except ValueError as exc:
-            raise SourceUnavailableError(f"не JSON от {url}") from exc
+        data = parse(response)
         if use_cache and self.policy.cache_ttl_s > 0:
             await self._cache.set(key, data, self.policy.cache_ttl_s)
         return data

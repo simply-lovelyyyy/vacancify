@@ -51,6 +51,7 @@ def test_rub_monthly_conversion() -> None:
     assert to_rub_monthly(1000, "USD", "month") == round(1000 / 0.011912)
     assert to_rub_monthly(400, "RUB", "hour") is None  # почасовую с месячной не сравниваем
     assert to_rub_monthly(100, "XXX", None) is None
+    assert to_rub_monthly(120_000, "USD", "year") == round(10_000 / 0.011912)
 
 
 def test_match_hh_areas_handles_namesakes() -> None:
@@ -81,7 +82,7 @@ def test_production_config_keeps_hh_disabled() -> None:
     sources = build_sources(make_settings(sources_config=BACKEND_DIR / "sources.yaml"), CITIES)
     status = {a.name: (a.status, a.detail) for a in sources.availability}
     assert status["hh"][0] == "disabled" and "15.12.2025" in (status["hh"][1] or "")
-    assert [a.name for a in sources.adapters] == ["trudvsem"]
+    assert [a.name for a in sources.adapters] == ["trudvsem", "remoteok", "company_site"]
 
 
 def test_registry_reports_why_sources_are_off() -> None:
@@ -90,7 +91,7 @@ def test_registry_reports_why_sources_are_off() -> None:
     assert status["hh"] == "not_configured"
     assert status["trudvsem"] == "active"
     assert status["linkedin"] == "disabled"
-    assert [a.name for a in sources.adapters] == ["trudvsem"]
+    assert [a.name for a in sources.adapters] == ["trudvsem", "remoteok", "company_site"]
 
     with_token = build_sources(make_settings(), CITIES, only={"hh"})
     assert [a.name for a in with_token.adapters] == ["hh"]

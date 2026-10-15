@@ -80,7 +80,10 @@ async function VacancyDetailView({ id }: { id: string }) {
               <a
                 href={s.url}
                 target="_blank"
-                rel="noopener noreferrer"
+                // Площадки просят видеть, откуда пришёл трафик (у Remote OK это условие API),
+                // поэтому без noreferrer, но только origin — без параметров поиска
+                rel="noopener"
+                referrerPolicy="origin"
                 className="bg-hero flex h-12 items-center justify-center gap-2 rounded-2xl px-5 font-bold text-white shadow-card transition-transform active:scale-[0.98]"
               >
                 {s.is_company_site ? t.card.onCompanySite : format(t.card.openOn, { source: t.card.sourceIn[s.source] ?? s.label })}

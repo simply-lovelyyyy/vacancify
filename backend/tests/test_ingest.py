@@ -108,7 +108,7 @@ async def test_ingest_saves_and_serves(session: AsyncSession, client: AsyncClien
         "/api/vacancies", params={"city": "kazan", "q": "бариста", "salary_from": "50000"}
     )
     assert [i["salary"] for i in r.json()["items"]] == [
-        {"from": 300, "to": 400, "currency": "RUB", "gross": False}
+        {"from": 300, "to": 400, "currency": "RUB", "gross": False, "period": "hour"}
     ]
     r = await client.get(
         "/api/vacancies",
