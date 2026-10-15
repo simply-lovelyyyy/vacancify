@@ -148,6 +148,7 @@ class Vacancy(TimestampMixin, SalaryColumns, FacetColumns, Base):
     city_id: Mapped[int | None] = mapped_column(ForeignKey("city.id"))
     city_raw: Mapped[str | None] = mapped_column(String(256))
     country: Mapped[str | None] = mapped_column(String(2))
+    address: Mapped[str | None] = mapped_column(String(512))
     description: Mapped[str | None] = mapped_column(Text)
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     is_company_site: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

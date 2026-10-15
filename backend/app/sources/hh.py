@@ -111,6 +111,15 @@ def _id(obj: object) -> str | None:
     return str(obj["id"]) if isinstance(obj, dict) and obj.get("id") is not None else None
 
 
+def _hh_address(address: object) -> str | None:
+    if not isinstance(address, dict):
+        return None
+    if address.get("raw"):
+        return str(address["raw"])
+    parts = [address.get(k) for k in ("city", "street", "building")]
+    return ", ".join(str(p) for p in parts if p) or None
+
+
 class HhAdapter(SourceAdapter):
     name: ClassVar[str] = "hh"
     label: ClassVar[str] = "hh.ru"
@@ -252,6 +261,7 @@ class HhAdapter(SourceAdapter):
             title=str(raw["name"]).strip(),
             employer=employer.get("name"),
             city=area.get("name"),
+            address=_hh_address(raw.get("address")),
             city_slug=city.slug if city else None,
             country=city.country if city else None,  # TODO: страна для городов вне справочника
             salary_from=positive_int(salary.get("from")),

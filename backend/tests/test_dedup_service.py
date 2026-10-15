@@ -122,9 +122,9 @@ async def test_reingest_keeps_group_and_rebuild_reproduces_it(session: AsyncSess
     assert (postings, cards) == (2, 1)
 
 
-async def test_real_cross_source_duplicate_trudvsem_superjob(session: AsyncSession) -> None:
-    """Реальная пара 2026-10-15: Пятёрочка, «Продавец-кассир», Казань, 52–68 тыс.
-    «Работа России» отдаёт дату создания (апрель), SuperJob — дату переопубликации (октябрь)."""
+async def test_real_chain_stores_are_not_merged(session: AsyncSession) -> None:
+    """Реальные данные 2026-10-15: «Продавец-кассир» Пятёрочки в Казани — одинаковые название
+    и зарплата на SuperJob и «Работе России», но это РАЗНЫЕ магазины (разные адреса)."""
     from app.sources.superjob import SuperJobAdapter
     from tests.sources_helpers import make_settings
 
@@ -141,10 +141,27 @@ async def test_real_cross_source_duplicate_trudvsem_superjob(session: AsyncSessi
     sj = make_adapter(
         SuperJobAdapter, cities=cities, settings=make_settings(superjob_app_key="x")
     ).normalize(sj_raw)
-    assert (sj.published_at - trud.published_at).days > 150
+    assert trud.address and sj.address and trud.title == sj.title
 
-    await _save(session, trud)
-    await _save(session, sj)
-    [card] = await _cards(session)
-    assert card.source_count == 2
-    assert sorted(p.source for p in card.postings) == ["superjob", "trudvsem"]
+    await _save(session, trud, sj)
+    assert len(await _cards(session)) == 2
+
+
+async def test_real_cross_source_duplicate_merges(session: AsyncSession) -> None:
+    """Реальная пара 2026-10-16: «Врач травматолог-ортопед», Ортека, ул. Декабристов, 53/4 —
+    на SuperJob и «Работе России». У «Работы России» вакансия привязана к ИНН другой записи
+    работодателя, у SuperJob ИНН нет: кандидаты ищутся и по названию работодателя."""
+    from datetime import datetime
+
+    await add_city(session, "kazan", "Казань")
+    await session.commit()
+    postings = []
+    for p in fixture("dedup/orteka_pair.json")["postings"]:
+        postings.append(Vacancy(**{**p, "published_at": datetime.fromisoformat(p["published_at"])}))
+    # «чужой» работодатель с тем же ИНН уже есть в базе — как в живых данных
+    await _save(session, BAKER)
+    for p in postings:
+        await _save(session, p)
+
+    cards = [c for c in await _cards(session) if c.title == "Врач травматолог-ортопед"]
+    assert len(cards) == 1 and cards[0].source_count == 2

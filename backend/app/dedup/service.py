@@ -8,16 +8,17 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
-from app.db.models import MergedVacancy, Vacancy
+from app.db.models import Employer, MergedVacancy, Vacancy
 from app.dedup.matcher import (
     MatchConfig,
     MatchResult,
     PostingView,
+    address_key,
     compare_with_group,
     description_tokens,
 )
@@ -66,6 +67,7 @@ def to_view(posting: Vacancy) -> PostingView:
         description_tokens=tokens,
         description_len=length,
         salary_rub=(posting.salary_rub_from, posting.salary_rub_to),
+        address=address_key(posting.address),
     )
 
 
@@ -132,10 +134,24 @@ class Deduplicator:
             if posting.city_id is not None
             else MergedVacancy.city_id.is_(None)
         )
+        # Тот же работодатель — по id или по нормализованному названию: источники по-разному
+        # привязывают ИНН (реальный случай: «Ортека» у «Работы России» с ИНН другой записи,
+        # у SuperJob без ИНН), и одна компания может оказаться под двумя employer_id.
+        # Безопасность не страдает: compare() всё равно сверяет названия и запрещает разные ИНН.
+        same_name = select(Employer.id).where(
+            or_(
+                Employer.normalized_name == normalize_employer(posting.employer_name),
+                # название могло осесть алиасом у записи, найденной по ИНН
+                Employer.aliases.contains([posting.employer_name or ""]),
+            )
+        )
         rows = await self.session.scalars(
             select(MergedVacancy)
             .where(
-                MergedVacancy.employer_id == posting.employer_id,
+                or_(
+                    MergedVacancy.employer_id == posting.employer_id,
+                    MergedVacancy.employer_id.in_(same_name),
+                ),
                 MergedVacancy.is_active.is_(
                     True
                 ),  # со скрытыми устаревшими карточками не склеиваем

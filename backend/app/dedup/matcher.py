@@ -39,6 +39,53 @@ class MatchConfig:
 DEFAULT_CONFIG = MatchConfig()
 
 
+# Номер дома: после «д», «дом», «зд», «здание», «вл» — или отдельным числом сразу после улицы
+# («Восстания улица, 86»). Корпуса, подъезды, порядковые номера улиц («2-я») — не дом.
+_MARKED_HOUSE = re.compile(
+    r"(?:^|[\s,.])(?:д|дом|зд|здание|вл|владение)\.?\s*(\d{1,4}[а-яa-z]?(?:/\d{1,4})?)\b", re.I
+)
+_BARE_HOUSE = re.compile(r",\s*(\d{1,4}[а-яa-z]?(?:/\d{1,4})?)\s*(?=,|$)", re.I)
+_STREET_MARKERS = (
+    r"ул|улица|пр|пр-т|просп|проспект|пер|переулок|ш|шоссе|б-р|бульвар|наб|набережная|"
+    r"пл|площадь|тракт|проезд|мкр|микрорайон"
+)
+_STREET = re.compile(
+    rf"(?:^|,)\s*(?:(?:{_STREET_MARKERS})\.?\s+([^,]+)|([^,]+?)\s+(?:{_STREET_MARKERS})\.?)\s*(?=,|$)",
+    re.I,
+)
+_STREET_NOISE = re.compile(r"\b\d+-?[а-я]{0,2}\b|\b(?:им|имени|академика|архитектора)\b\.?", re.I)
+
+
+@dataclass(frozen=True)
+class AddressKey:
+    houses: frozenset[str]
+    streets: frozenset[str]
+
+
+def address_key(address: str | None) -> AddressKey:
+    """Ключ адреса рабочего места: номера домов и названия улиц (нормализованные)."""
+    if not address:
+        return AddressKey(frozenset(), frozenset())
+    text = address.lower().replace("ё", "е")
+    houses = {m.replace(" ", "") for m in _MARKED_HOUSE.findall(text)}
+    if not houses:
+        houses = {m.replace(" ", "") for m in _BARE_HOUSE.findall(text)}
+    streets = set()
+    for marked, reversed_ in _STREET.findall(text):
+        name = _STREET_NOISE.sub(" ", marked or reversed_)
+        words = [w for w in re.split(r"[\s\-.]+", name) if len(w) >= 3]
+        if words:
+            streets.add(stem(max(words, key=len)))  # самое длинное слово — само название
+    return AddressKey(frozenset(houses), frozenset(streets))
+
+
+def addresses_compatible(a: AddressKey, b: AddressKey) -> bool:
+    """Адреса известны у обоих → совпадают и номер дома, и улица (если её удалось выделить)."""
+    if a.houses and b.houses and not (a.houses & b.houses):
+        return False
+    return not (a.streets and b.streets and not (a.streets & b.streets))
+
+
 @dataclass(frozen=True)
 class PostingView:
     """Всё, что нужно матчеру об объявлении, без привязки к БД."""
@@ -52,6 +99,7 @@ class PostingView:
     description_tokens: frozenset[str] = field(default_factory=frozenset)
     description_len: int = 0
     salary_rub: tuple[int | None, int | None] = (None, None)
+    address: AddressKey = field(default_factory=lambda: AddressKey(frozenset(), frozenset()))
     id: int | None = None
 
 
@@ -120,6 +168,10 @@ def compare(a: PostingView, b: PostingView, cfg: MatchConfig = DEFAULT_CONFIG) -
     title = _title_score(a.title, b.title)
     if title < cfg.title_min:
         return MatchResult.no("title", title)
+    # Сети публикуют одну и ту же вакансию для каждого магазина: если адреса известны у обоих,
+    # номер дома должен совпасть (реальный случай: Пятёрочка, Королёва 10 ≠ Восстания 86)
+    if not addresses_compatible(a.address, b.address):
+        return MatchResult.no("address", title)
     if not _salary_compatible(a.salary_rub, b.salary_rub, cfg.salary_tolerance):
         return MatchResult.no("salary", title)
     if (

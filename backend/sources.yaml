@@ -49,19 +49,26 @@ sources:
 
   # --- дополнительные источники ---
   superjob:
-    # Выключен решением владельца проекта (2026-10-16): robots.txt api.superjob.ru запрещает
-    # /2.0/vacancies/ всем, кроме AdsBot-Google-Mobile-Apps, — соблюдаем. Ключ и адаптер готовы:
-    # включить — status: api_only (robots.txt при этом по-прежнему проверяется).
-    status: disabled
-    reason: "robots.txt api.superjob.ru запрещает /2.0/vacancies/ — соблюдаем"
+    # Включён решением владельца проекта (2026-10-16), несмотря на robots.txt api.superjob.ru
+    # («Disallow: /», /2.0/vacancies/ открыт только AdsBot-Google-Mobile-Apps). Обоснование:
+    # это официальный API по ключу, который SuperJob выдал этому приложению (ID 5077); мы только
+    # читаем публичные вакансии (GET /2.0/vacancies/), без откликов, авторизации пользователей и
+    # контактов, каждая вакансия ведёт на superjob.ru, лимит 120 запросов/мин соблюдаем.
+    # Письменного подтверждения от SuperJob нет — если попросят прекратить, status: disabled.
+    status: api_only
     mode: api
     requires: [SUPERJOB_APP_KEY]
+    robots: official_api_exempt
+    robots_note: >-
+      Официальный API по выданному ключу, только чтение. robots.txt закрывает /2.0/vacancies/ для
+      роботов; используем осознанно (решение 2026-10-16), см. README → «Юридические риски».
     min_interval_s: 0.5 # лимит API — 120 запросов в минуту с IP
     max_results: 500 # API отдаёт не больше 500 на запрос
     docs: https://api.superjob.ru
     note: >-
       Ключ приложения в X-Api-App-Id. Формат сверен с живым API по ключу (v2.20 + vacancyRichText).
       Актуальная документация (api.superjob.ru/doc/) закрыта (403), правила работы — 404.
+
   jooble:
     status: api_only
     mode: api

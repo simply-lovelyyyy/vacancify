@@ -173,6 +173,7 @@ class TrudvsemAdapter(SourceAdapter):
             employer_inn=company.get("inn"),
             employer_site=company.get("site"),
             city=city.name if city else location,
+            address=location,
             city_slug=city.slug if city else None,
             country="RU",  # «Работа России» публикует только российские вакансии
             salary_from=salary_from,

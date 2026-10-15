@@ -104,6 +104,7 @@ class VacancyStore:
             "employer_inn": v.employer_inn,
             "city_id": city.id if city else None,
             "city_raw": (v.city or "")[:256] or None,
+            "address": (v.address or "")[:512] or None,
             "country": city.country if city else v.country,
             "description": v.description,
             "published_at": v.published_at,

@@ -173,6 +173,7 @@ class SuperJobAdapter(SourceAdapter):
             employer=raw.get("firm_name"),
             employer_site=raw.get("url"),
             city=town.get("title"),
+            address=raw.get("address") if isinstance(raw.get("address"), str) else None,
             city_slug=city.slug if city else None,
             country=city.country if city else None,
             salary_from=salary_from,

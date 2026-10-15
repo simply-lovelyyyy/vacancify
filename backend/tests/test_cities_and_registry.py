@@ -82,8 +82,14 @@ def test_production_config_keeps_hh_disabled() -> None:
     sources = build_sources(make_settings(sources_config=BACKEND_DIR / "sources.yaml"), CITIES)
     status = {a.name: (a.status, a.detail) for a in sources.availability}
     assert status["hh"][0] == "disabled" and "15.12.2025" in (status["hh"][1] or "")
-    # SuperJob: robots.txt запрещает /2.0/vacancies/ — источник выключен (решение 2026-10-16)
-    assert status["superjob"][0] == "disabled" and "robots.txt" in (status["superjob"][1] or "")
+    # SuperJob включён осознанно, как официальный API по ключу (решение 2026-10-16);
+    # без ключа в окружении — not_configured
+    assert status["superjob"][0] == "not_configured"
+    from app.sources.base import RobotsPolicy
+    from app.sources.registry import load_source_configs
+
+    superjob = load_source_configs(BACKEND_DIR / "sources.yaml")["superjob"]
+    assert superjob.robots == RobotsPolicy.OFFICIAL_API_EXEMPT
     assert [a.name for a in sources.adapters] == ["trudvsem", "remoteok", "company_site"]
 
 
