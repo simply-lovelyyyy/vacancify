@@ -136,4 +136,45 @@ export const en: Dictionary = {
     toList: "Back to the list",
   },
   offline: "You're offline — showing what you saved.",
+  footer: {
+    privacy: "Privacy",
+    note: "Jobs are collected from public job boards. You apply on the board itself.",
+  },
+  privacy: {
+    title: "Privacy",
+    updated: "Updated October 25, 2026",
+    intro: "In short: there are no accounts, we don't know who you are, and we don't track you.",
+    contact: "Questions and requests: {email}.",
+    sections: [
+      {
+        title: "What we don't collect",
+        body: [
+          "There's no sign-up: we never ask for or store your name, email, phone or CV.",
+          "No cookies, analytics or ad trackers. Fonts and images are served by our own server, not by third parties.",
+          "We don't record visitors' IP addresses: request logging on the server is off.",
+        ],
+      },
+      {
+        title: "What stays on your device",
+        body: [
+          "Saved and hidden jobs, your last city and theme live in your browser's storage (localStorage) and are never sent to the server.",
+          "So the site works offline, your browser keeps a copy of the pages in its cache.",
+          "Clearing this site's data in your browser settings removes all of it.",
+        ],
+      },
+      {
+        title: "What the server sees",
+        body: [
+          "Search parameters — city, query, filters. We use them to fetch fresh jobs and to see which searches are popular. These records aren't linked to a person or a device.",
+        ],
+      },
+      {
+        title: "Jobs and job boards",
+        body: [
+          "Jobs come from public job boards and company career sites. We don't store recruiters' personal contacts.",
+          "\"Apply\" links take you to the job board, where its own terms and privacy policy apply.",
+        ],
+      },
+    ],
+  },
 };

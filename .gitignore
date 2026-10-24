@@ -9,3 +9,4 @@ backend/.devdb/
 node_modules/
 .next/
 .DS_Store
+backups/

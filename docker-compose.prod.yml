@@ -1,0 +1,65 @@
+# Продакшен: поверх docker-compose.yml добавляет Caddy (HTTPS) и ежедневный бэкап Postgres,
+# включает режим ENV=prod. Запуск на сервере: `make prod-up`, то есть
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Наружу открыты только 80 и 443 (Caddy); API и сайт слушают 127.0.0.1 (см. docker-compose.yml).
+
+x-prod-env: &prod-env
+  ENV: prod
+  DATABASE_URL: postgresql+asyncpg://vacancy:${POSTGRES_PASSWORD:?задай POSTGRES_PASSWORD в .env — длинный случайный пароль}@db:5432/vacancy_hub
+  CORS_ORIGINS: '["https://${DOMAIN:?задай DOMAIN в .env}"]'
+
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задай POSTGRES_PASSWORD в .env}
+
+  migrate:
+    environment: *prod-env
+
+  api:
+    environment: *prod-env
+
+  worker:
+    environment: *prod-env
+
+  caddy:
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?задай DOMAIN в .env}
+      ACME_EMAIL: ${ACME_EMAIL:?задай ACME_EMAIL в .env — на него Let's Encrypt пишет о сертификатах}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # сертификаты: потеряешь — Caddy выпустит заново (лимиты Let's Encrypt!)
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backup:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: vacancy
+      PGPASSWORD: ${POSTGRES_PASSWORD:?задай POSTGRES_PASSWORD в .env}
+      PGDATABASE: vacancy_hub
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

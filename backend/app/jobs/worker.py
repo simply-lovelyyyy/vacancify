@@ -55,4 +55,5 @@ class WorkerSettings:
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url or "redis://localhost:6379")
+    health_check_interval = 60  # для healthcheck в docker compose: `arq --check`
     max_jobs = 4  # источники медленные и с лимитами — много параллельных сборов не нужно

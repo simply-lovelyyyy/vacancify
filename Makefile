@@ -4,7 +4,9 @@ export PATH := $(HOME)/.local/bin:$(PATH)
 UV := $(shell command -v uv || echo $(HOME)/.local/bin/uv) --directory backend
 NPM := cd frontend && PATH=$(HOME)/.local/bin:$$PATH npm
 
-.PHONY: install devdb migrate seed sync-cities ingest dedup-rebuild refresh deactivate worker api web test lint fmt up down logs
+PROD := docker compose -f docker-compose.yml -f docker-compose.prod.yml
+
+.PHONY: prod-up prod-down prod-logs prod-ps prod-backup prod-restore install devdb migrate seed sync-cities ingest dedup-rebuild refresh deactivate worker api web test lint fmt up down logs
 
 up:  ## поднять всё в Docker: http://localhost:3000, API — http://localhost:8000/docs
 	docker compose up --build -d
@@ -15,6 +17,31 @@ down:
 
 logs:  ## логи API и воркера (сбор по источникам)
 	docker compose logs -f api worker
+
+# --- продакшен на сервере (нужен .env с DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD) ---
+prod-up:  ## собрать и поднять всё с HTTPS на https://$$DOMAIN
+	$(PROD) up -d --build
+	$(PROD) ps
+
+prod-down:
+	$(PROD) down
+
+prod-logs:  ## логи всех сервисов (Ctrl+C — выйти)
+	$(PROD) logs -f --tail=100
+
+prod-ps:  ## состояние сервисов и их healthcheck
+	$(PROD) ps
+
+prod-backup:  ## бэкап Postgres прямо сейчас → ./backups
+	$(PROD) run --rm backup now
+
+# make prod-restore FILE=backups/vacancy_hub-20261025-030000.dump
+# ВНИМАНИЕ: заменяет текущие данные в базе содержимым бэкапа
+prod-restore:
+	@test -n "$(FILE)" || (echo "укажи FILE=backups/....dump" && exit 1)
+	$(PROD) stop api worker
+	$(PROD) exec -T db pg_restore --clean --if-exists --no-owner -U vacancy -d vacancy_hub < $(FILE)
+	$(PROD) start api worker
 
 install:
 	$(UV) sync

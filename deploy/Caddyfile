@@ -1,0 +1,36 @@
+# Caddy — входная точка в продакшене: HTTPS-сертификаты Let's Encrypt (выпускает и продлевает
+# сам), сжатие, заголовки безопасности. Наружу открыт только он (80/443), API и сайт — внутри
+# сети Docker. Переменные DOMAIN и ACME_EMAIL — из .env (см. .env.example).
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+		-Server
+	}
+
+	# API напрямую в FastAPI, минуя Next.js (тот же адрес /api/*, что и при разработке)
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	# Журнал запросов не ведём: IP-адреса посетителей не сохраняются (см. /privacy)
+}
+
+# www → основной домен (нужна A-запись и для www; без неё Caddy просто не выпустит сертификат
+# на www, основной домен это не затрагивает)
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

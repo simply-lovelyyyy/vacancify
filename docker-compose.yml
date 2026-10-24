@@ -4,6 +4,10 @@
 #   http://localhost:3000       — сайт
 #   http://localhost:8000/docs  — API
 #
+# Порты API и сайта открыты только на 127.0.0.1: Docker обходит файрвол (ufw), и на сервере
+# иначе они торчали бы в интернет без HTTPS. В продакшене вход — через Caddy
+# (docker-compose.prod.yml, `make prod-up`).
+#
 # Сервисы: db (PostgreSQL), redis (очередь и кэш), migrate (схема + справочник городов,
 # разово), api (FastAPI), worker (arq: досбор, периодический сбор, деактивация), web (Next.js).
 
@@ -15,6 +19,7 @@ x-backend: &backend
     CONTACT_EMAIL: ${CONTACT_EMAIL:?укажи CONTACT_EMAIL в .env — он уходит в User-Agent запросов к источникам}
     HH_APP_TOKEN: ${HH_APP_TOKEN:-}
     SUPERJOB_APP_KEY: ${SUPERJOB_APP_KEY:-}
+    JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
   restart: unless-stopped
 
@@ -55,7 +60,7 @@ services:
   api:
     <<: *backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -70,6 +75,13 @@ services:
   worker:
     <<: *backend
     command: ["arq", "app.jobs.worker.WorkerSettings"]
+    healthcheck:
+      # воркер раз в минуту отмечается в Redis (health_check_interval в WorkerSettings)
+      test: ["CMD", "arq", "--check", "app.jobs.worker.WorkerSettings"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -83,8 +95,13 @@ services:
         BACKEND_URL: http://api:8000
     environment:
       BACKEND_URL: http://api:8000
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/privacy"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       api:
         condition: service_healthy

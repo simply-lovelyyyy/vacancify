@@ -11,7 +11,7 @@ class Settings(BaseSettings):
         env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
     )
 
-    env: str = "dev"
+    env: str = "dev"  # prod — без /docs (ставит docker-compose.prod.yml)
     database_url: str = "postgresql+asyncpg://postgres@localhost:5432/vacancy_hub"
     sql_echo: bool = False
 

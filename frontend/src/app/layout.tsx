@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope, Unbounded } from "next/font/google";
 import { MobileNav, SiteHeader } from "@/components/site-header";
 import { ServiceWorker } from "@/components/service-worker";
+import { SiteFooter } from "@/components/site-footer";
 import { locale, t } from "@/i18n";
 import "./globals.css";
 
@@ -48,9 +49,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           К содержимому
         </a>
         <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-24 sm:px-6">
+        <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-6 sm:px-6">
           {children}
         </main>
+        <SiteFooter />
         <MobileNav />
         <ServiceWorker />
       </body>
