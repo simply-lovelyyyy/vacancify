@@ -288,7 +288,7 @@ async def test_sources_endpoint_metrics(client: AsyncClient, session: AsyncSessi
     assert trud["last_24h"]["fetched"] == 80
     assert trud["last_24h"]["avg_latency_ms"] == 433 and trud["last_24h"]["p95_latency_ms"] == 840
     assert by["remoteok"]["last_24h"]["runs"] == 0 and by["remoteok"]["last_error"] == "boom"
-    assert by["hh"]["status"] == "disabled" and by["linkedin"]["detail"]
+    assert by["hh"]["status"] == "disabled" and by["glassdoor"]["detail"]
 
 
 async def test_redis_cache_roundtrip_and_outage() -> None:

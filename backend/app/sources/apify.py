@@ -8,7 +8,9 @@
 Сверено 2026-10-18 по API Apify и описаниям акторов (а не по памяти):
 - POST https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items — тело = вход актора,
   ответ — массив результатов; токен в заголовке «Authorization: Bearer» (рекомендовано Apify);
-  синхронный запуск дольше 300 с → 408;
+  синхронный запуск дольше 300 с → 408; оба актора — pay-per-event, для них потолок расходов
+  задаёт maxTotalChargeUsd (maxItems действует только на pay-per-result; проверено 2026-10-25:
+  с одним maxItems Apify отвечает 400 max-total-charge-usd-below-minimum);
 - valig/indeed-jobs-scraper: вход country (список кодов, России нет; «uk» для Великобритании),
   title, location, limit, datePosted («1», «3», «7», «14»); $0.0001 за вакансию + $0.001 за запуск;
 - valig/linkedin-jobs-scraper: вход keywords, location, datePosted («r86400», «r604800»,
@@ -37,6 +39,9 @@ from app.sources.text import fix_mojibake, html_to_text, parse_datetime, parse_s
 
 RUN_SYNC = "https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items"
 RUN_TIMEOUT_S = 240  # меньше лимита Apify в 300 с: лучше свой понятный таймаут, чем 408
+RUN_MEMORY_MB = 1024  # «Actor Start» берётся за каждый ГБ памяти — фиксируем 1 ГБ = 1 событие
+REMOTE_SEARCH = "_vh_remote_search"  # метка в сыром объявлении: найдено поиском удалёнки
+START_USD = 0.001  # цена «Actor Start» на тарифе FREE (pricingInfos актора, 2026-10-25)
 _REMOTE = re.compile(r"\bremote\b|work from home|удал[её]нн", re.I)
 _UNITS = {"YEAR": SalaryPeriod.YEAR, "MONTH": SalaryPeriod.MONTH, "HOUR": SalaryPeriod.HOUR}
 _TYPES: list[tuple[str, Schedule | Employment]] = [
@@ -69,6 +74,7 @@ class ApifyActorAdapter(SourceAdapter):
         SourceMode.HTML
     )  # данные собраны со страниц сайта, не из API площадки
     actor: ClassVar[str]
+    item_usd: ClassVar[float]  # цена одной вакансии на тарифе FREE
 
     def is_configured(self) -> bool:
         return bool(self.settings.apify_token)
@@ -97,13 +103,20 @@ class ApifyActorAdapter(SourceAdapter):
     async def search(self, criteria: SearchCriteria) -> AsyncIterator[RawVacancy]:
         body = self.build_input(criteria)
         url = RUN_SYNC.format(actor=self.actor)
-        query = f"?timeout={RUN_TIMEOUT_S}&maxItems={self.config.max_results}&clean=1"
+        # потолок расходов на запуск: старт + max_results вакансий (с запасом на округление)
+        max_charge = f"{START_USD + self.item_usd * self.config.max_results + 0.0001:.4f}"
+        query = (
+            f"?timeout={RUN_TIMEOUT_S}&memory={RUN_MEMORY_MB}&maxTotalChargeUsd={max_charge}"
+            f"&limit={self.config.max_results}&clean=1"
+        )
         items = await self.client.post_json(url + query, body, headers=self._headers)
         if not isinstance(items, list):
             return
+        remote = criteria.city == CityScope.REMOTE
         for item in items[: self.config.max_results]:
             if isinstance(item, dict):
-                yield item
+                # поиск шёл с фильтром «удалённо» — сама вакансия об этом может не говорить
+                yield {**item, REMOTE_SEARCH: True} if remote else item
 
     async def health(self) -> SourceHealth:
         if not self.is_configured():
@@ -129,12 +142,16 @@ INDEED_COUNTRIES = {
     "KR", "ES", "SE", "CH", "TW", "TH", "TR", "UA", "AE", "GB", "US", "UY", "VE", "VN",
 }  # fmt: skip
 INDEED_DATE = ((1, "1"), (3, "3"), (7, "7"), (14, "14"))
+# Города-тёзки штатов: «New York» Indeed понимает как штат (живой запуск 2026-10-25 вернул
+# Олбани и Форт-Драм), поэтому уточняем
+INDEED_LOCATION = {("US", "New York"): "New York, NY", ("US", "Washington"): "Washington, DC"}
 
 
 class IndeedAdapter(ApifyActorAdapter):
     name: ClassVar[str] = "indeed"
     label: ClassVar[str] = "Indeed"
     actor: ClassVar[str] = "valig~indeed-jobs-scraper"
+    item_usd: ClassVar[float] = 0.0001
 
     def build_input(self, c: SearchCriteria) -> dict[str, Any]:
         country, city = self._target(c)
@@ -146,7 +163,7 @@ class IndeedAdapter(ApifyActorAdapter):
         body: dict[str, Any] = {
             "country": "uk" if country == "GB" else country.lower(),
             "title": keywords,
-            "location": city or "",
+            "location": INDEED_LOCATION.get((country, city or ""), city or ""),
             "limit": self.config.max_results,
         }
         if c.published_within_days:
@@ -167,7 +184,11 @@ class IndeedAdapter(ApifyActorAdapter):
 
         work_format: set[WorkFormat] = set()
         text_attrs = " ".join(attributes)
-        if re.search(r"\bremote\b", text_attrs, re.I) or _REMOTE.search(str(city_name or "")):
+        if (
+            raw.get(REMOTE_SEARCH)
+            or re.search(r"\bremote\b", text_attrs, re.I)
+            or _REMOTE.search(str(city_name or ""))
+        ):
             work_format.add(WorkFormat.REMOTE)
         if re.search(r"hybrid", text_attrs, re.I):
             work_format.add(WorkFormat.HYBRID)
@@ -214,20 +235,21 @@ class LinkedInAdapter(ApifyActorAdapter):
     name: ClassVar[str] = "linkedin"
     label: ClassVar[str] = "LinkedIn"
     actor: ClassVar[str] = "valig~linkedin-jobs-scraper"
+    item_usd: ClassVar[float] = 0.0004
 
     def build_input(self, c: SearchCriteria) -> dict[str, Any]:
         country, city = self._target(c)
         keywords = (c.q or "").strip()
-        if country == "REMOTE":
-            # TODO: проверить на первом живом запуске, как актор понимает «удалёнку»
-            location, keywords = "Worldwide", f"{keywords} remote".strip()
-        else:
-            location = city or country
+        location = "Worldwide" if country == "REMOTE" else city or country
         body: dict[str, Any] = {
             "keywords": keywords,
             "location": location,
             "limit": self.config.max_results,
         }
+        if country == "REMOTE":
+            # f_WT=2 — фильтр LinkedIn «Remote»; urlParam актора дописывает его в URL поиска.
+            # Слово «remote» в запросе не помогает: живой запуск 2026-10-25 вернул офисные вакансии
+            body["urlParam"] = [{"key": "f_WT", "value": "2"}]
         if c.published_within_days:
             body["datePosted"] = next(
                 (v for d, v in LINKEDIN_DATE if d >= c.published_within_days), ""
@@ -244,7 +266,8 @@ class LinkedInAdapter(ApifyActorAdapter):
         schedule, employment = _types([str(raw.get("contractType") or "")])
         if str(raw.get("experienceLevel") or "").lower() == "internship":
             employment.add(Employment.INTERNSHIP)
-        work_format = {WorkFormat.REMOTE} if _REMOTE.search(location) else set()
+        remote = raw.get(REMOTE_SEARCH) or _REMOTE.search(location) or _REMOTE.search(raw["title"])
+        work_format = {WorkFormat.REMOTE} if remote else set()
 
         salary_from, salary_to, currency, period = parse_salary_text(raw.get("salary"))
         if salary_from is None and salary_to is None:

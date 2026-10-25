@@ -98,7 +98,8 @@ def test_registry_reports_why_sources_are_off() -> None:
     status = {a.name: a.status for a in sources.availability}
     assert status["hh"] == "not_configured"
     assert status["trudvsem"] == "active"
-    assert status["linkedin"] == "disabled"
+    assert status["glassdoor"] == "disabled"
+    assert status["linkedin"] == "not_configured"  # Apify без токена не запускается
     assert [a.name for a in sources.adapters] == ["trudvsem", "remoteok", "company_site"]
 
     with_token = build_sources(make_settings(), CITIES, only={"hh"})

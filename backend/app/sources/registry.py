@@ -10,6 +10,7 @@ import yaml
 
 from app.core.config import Settings
 from app.core.http import HttpPolicy, PoliteClient
+from app.sources.apify import IndeedAdapter, LinkedInAdapter
 from app.sources.base import (
     RobotsPolicy,
     SourceAdapter,
@@ -32,6 +33,8 @@ ADAPTER_CLASSES: dict[str, type[SourceAdapter]] = {
     SuperJobAdapter.name: SuperJobAdapter,
     CompanySitesAdapter.name: CompanySitesAdapter,
     JoobleAdapter.name: JoobleAdapter,
+    IndeedAdapter.name: IndeedAdapter,
+    LinkedInAdapter.name: LinkedInAdapter,
 }
 
 

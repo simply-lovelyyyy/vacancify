@@ -31,6 +31,8 @@ PERSONAL_DATA_KEYS = frozenset(
         "phones",
         "fax",
         "faxes",
+        "recruiterName",
+        "recruiterUrl",
     }
 )
 

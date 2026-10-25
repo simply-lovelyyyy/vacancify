@@ -100,8 +100,28 @@ sources:
       schema.org/JobPosting — разметка, которую компании публикуют для поисковиков.
 
   # --- не подключаем ---
-  linkedin: { status: disabled, mode: html, reason: "нет публичного API поиска вакансий; ToS запрещает скрейпинг (TODO: сверить с актуальными ToS на этапе 5)" }
-  indeed: { status: disabled, mode: html, reason: "публичный Job Search API закрыт; ToS запрещает скрейпинг (TODO: сверить с актуальными ToS на этапе 5)" }
+  linkedin:
+    # Решение владельца проекта (юрист, с командой юристов) 2026-10-25: подключить, несмотря на
+    # запрет автоматического сбора в условиях площадки — данные собирает сторонний актор Apify.
+    # Выключить — status: disabled. См. README → «Юридические риски».
+    status: enabled
+    mode: html
+    requires: [APIFY_TOKEN]
+    max_results: 50 # каждый запуск платный: $0.001 + $0.0004 за вакансию
+    timeout_s: 270 # синхронный запуск актора — до 4 минут
+    cache_ttl_s: 21600 # 6 часов: одинаковые поиски не запускаем повторно
+    min_interval_s: 1.0
+  indeed:
+    # Решение владельца проекта (юрист, с командой юристов) 2026-10-25: подключить, несмотря на
+    # запрет автоматического сбора в условиях площадки — данные собирает сторонний актор Apify.
+    # Выключить — status: disabled. См. README → «Юридические риски».
+    status: enabled
+    mode: html
+    requires: [APIFY_TOKEN]
+    max_results: 50 # каждый запуск платный: $0.001 + $0.0001 за вакансию
+    timeout_s: 270
+    cache_ttl_s: 21600
+    min_interval_s: 1.0
   glassdoor: { status: disabled, mode: html, reason: "нет публичного API; ToS запрещает скрейпинг (TODO: сверить с актуальными ToS на этапе 5)" }
   avito: { status: disabled, mode: api, reason: "TODO: проверить на этапе 5 — по имеющимся данным API Авито Работы только для работодателей" }
   zarplata: { status: disabled, mode: api, reason: "входит в группу hh.ru — те же вакансии, что и в hh" }

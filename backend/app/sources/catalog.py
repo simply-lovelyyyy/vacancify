@@ -11,7 +11,9 @@ SOURCE_LABELS: dict[str, str] = {
     "trudvsem": "Работа России",
     "superjob": "SuperJob",
     "jooble": "Jooble",
-    "remoteok": "Remote OK",  # так просят называть в условиях их API
+    "remoteok": "Remote OK",
+    "indeed": "Indeed",
+    "linkedin": "LinkedIn",  # так просят называть в условиях их API
     COMPANY_SITE: "Сайт компании",
 }
 

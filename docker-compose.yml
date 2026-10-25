@@ -20,6 +20,7 @@ x-backend: &backend
     HH_APP_TOKEN: ${HH_APP_TOKEN:-}
     SUPERJOB_APP_KEY: ${SUPERJOB_APP_KEY:-}
     JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
+    APIFY_TOKEN: ${APIFY_TOKEN:-}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
   restart: unless-stopped
 

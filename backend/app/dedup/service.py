@@ -26,7 +26,16 @@ from app.dedup.normalize import normalize_employer, normalize_title, title_featu
 from app.sources.catalog import COMPANY_SITE
 
 # Чьи название и формулировки показывать в карточке, если источников несколько
-SOURCE_PRIORITY = [COMPANY_SITE, "hh", "superjob", "trudvsem", "jooble", "remoteok"]
+SOURCE_PRIORITY = [
+    COMPANY_SITE,
+    "hh",
+    "superjob",
+    "trudvsem",
+    "linkedin",
+    "indeed",
+    "jooble",
+    "remoteok",
+]
 SNIPPET_LEN = 280
 
 
