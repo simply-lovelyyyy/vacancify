@@ -87,7 +87,8 @@ async def session() -> AsyncIterator[AsyncSession]:
         await s.rollback()
         await s.execute(
             text(
-                "TRUNCATE vacancy, merged_vacancy, employer, city, source_run, search_refresh "
+                "TRUNCATE vacancy, merged_vacancy, employer, city, source_run, search_refresh, "
+                "saved_search, tg_subscription, vacancy_translation "
                 "RESTART IDENTITY CASCADE"
             )
         )

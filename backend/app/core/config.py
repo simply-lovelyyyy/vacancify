@@ -49,6 +49,28 @@ class Settings(BaseSettings):
     jooble_api_key: str = ""  # ключ Jooble (выдаётся на одну страну — см. sources.yaml → market)
     superjob_app_key: str = ""  # Secret key приложения с api.superjob.ru (заголовок X-Api-App-Id)
 
+    # Сайт — для ссылок в сообщениях бота (в продакшене https://DOMAIN)
+    site_url: str = "http://localhost:3000"
+
+    # Telegram-бот подписок (@BotFather). Пусто — подписки выключены, кнопки на сайте нет
+    telegram_bot_token: str = ""
+    telegram_bot_username: str = ""  # без @, для ссылок t.me/<username>?start=…
+    subscriptions_per_chat: int = 10
+    alert_items: int = 5  # сколько новых вакансий показывать в одном сообщении
+
+    # Перевод и выжимка вакансий через Claude API. Пусто — кнопки «Перевести» на сайте нет
+    anthropic_api_key: str = ""
+    translate_model: str = "claude-opus-5-5"
+    translate_daily_limit: int = 300  # новых переводов в сутки — потолок расходов
+
+    @property
+    def telegram_enabled(self) -> bool:
+        return bool(self.telegram_bot_token and self.telegram_bot_username)
+
+    @property
+    def translate_enabled(self) -> bool:
+        return bool(self.anthropic_api_key)
+
     @property
     def user_agent(self) -> str:
         # Формат, который просит hh.ru: «MyApp/1.0 (my-app-feedback@example.com)»

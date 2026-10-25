@@ -34,6 +34,15 @@ class SourceLinkOut(BaseModel):
     is_company_site: bool
 
 
+class SalaryStatsOut(BaseModel):
+    """Зарплаты по рынку, ₽ в месяц (середина вилки; см. app/search/salary.py)."""
+
+    count: int
+    p25: int
+    median: int
+    p75: int
+
+
 class VacancyCard(BaseModel):
     id: int
     title: str
@@ -48,6 +57,10 @@ class VacancyCard(BaseModel):
     published_at: datetime
     has_company_site: bool
     relocation: bool  # предлагают переезд / визовую поддержку (определено по тексту)
+    # признаки мошенничества: prepayment, drop_scheme, personal_data, easy_money, crypto,
+    # messenger_only, too_good (app/quality/scam.py); пусто — всё в порядке
+    risk_flags: list[str]
+    above_market: bool = False  # зарплата выше верхнего квартиля по тем же критериям
     sources: list[SourceLinkOut]
 
     @classmethod
@@ -57,6 +70,8 @@ class VacancyCard(BaseModel):
 
 class VacancyDetail(VacancyCard):
     description: str | None
+    # зарплаты похожих вакансий (по названию) в том же городе или стране
+    market: SalaryStatsOut | None = None
 
     @classmethod
     def from_db(cls, m: MergedVacancy) -> "VacancyDetail":
@@ -87,6 +102,7 @@ def _card_fields(m: MergedVacancy) -> dict[str, object]:
         "published_at": m.published_at,
         "has_company_site": m.has_company_site,
         "relocation": m.relocation,
+        "risk_flags": m.risk_flags,
         "sources": [
             SourceLinkOut(
                 source=p.source,
@@ -114,6 +130,7 @@ class SearchResponse(BaseModel):
     pages: int
     sort: Sort
     degraded_sources: list[DegradedSource]
+    salary_stats: SalaryStatsOut | None  # None — мало вакансий с зарплатой (< MIN_SAMPLE)
     refreshing: bool  # идёт фоновый досбор под эти критерии (этап 6)
 
 

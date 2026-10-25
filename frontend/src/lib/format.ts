@@ -1,5 +1,5 @@
 import { format, formatNumber, plural, t } from "@/i18n";
-import type { Salary } from "./types";
+import type { Salary, SalaryStats } from "./types";
 
 const CURRENCY_SIGN: Record<string, string> = { RUB: "₽", USD: "$", EUR: "€", KZT: "₸" };
 
@@ -16,6 +16,18 @@ export function formatSalary(salary: Salary | null): string | null {
     text = format(t.card.salaryTo, { to: n(salary.to!) });
   }
   return `${text} ${sign}`.trim();
+}
+
+/** «58 тыс.», «1,3 млн» — для сводок, где точные рубли не нужны. */
+export function formatCompactRub(n: number): string {
+  return `${new Intl.NumberFormat(t.locale, { notation: "compact", maximumSignificantDigits: 2 }).format(n)} ₽`;
+}
+
+/** «Обычно 58 тыс. – 87 тыс. ₽ · медиана 60 тыс. ₽» или «Обычно около 60 тыс. ₽», если разброса нет. */
+export function formatMarket(stats: SalaryStats): string {
+  const [from, to, median] = [stats.p25, stats.p75, stats.median].map(formatCompactRub);
+  if (from === to) return format(t.market.around, { value: median });
+  return `${format(t.market.range, { from, to })} · ${format(t.market.median, { value: median })}`;
 }
 
 /** «в год · до вычета» — период (если не месяц) и налоги, если источник их указал. */

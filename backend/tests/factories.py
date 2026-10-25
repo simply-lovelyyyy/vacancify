@@ -33,6 +33,7 @@ async def add_merged(
     age_days: float = 0,
     sources: list[str] | None = None,
     is_active: bool = True,
+    risk_flags: list[str] | None = None,
 ) -> MergedVacancy:
     published = NOW - timedelta(days=age_days)
     salary_from, salary_to = salary or (None, None)
@@ -51,6 +52,7 @@ async def add_merged(
         "schedule": schedule or [],
         "work_format": work_format or [],
         "employment": employment or [],
+        "risk_flags": risk_flags or [],
     }
     merged = MergedVacancy(
         normalized_title=normalize_title(title),

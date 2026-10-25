@@ -1,10 +1,12 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
 from sqlalchemy import func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import CityOut
+from app.core.config import get_settings
 from app.db.models import City, MergedVacancy
 from app.db.session import get_session
 from app.dedup.normalize import normalize_title
@@ -12,6 +14,19 @@ from app.dedup.normalize import normalize_title
 router = APIRouter(prefix="/api", tags=["meta"])
 
 Session = Annotated[AsyncSession, Depends(get_session)]
+
+
+class Features(BaseModel):
+    """Что включено на этом сервере — фронтенд прячет кнопки выключенных функций."""
+
+    telegram: bool  # подписки в Telegram (нужны TELEGRAM_BOT_TOKEN и TELEGRAM_BOT_USERNAME)
+    translate: bool  # перевод и выжимка вакансий (нужен ANTHROPIC_API_KEY)
+
+
+@router.get("/features", response_model=Features)
+async def features() -> Features:
+    settings = get_settings()
+    return Features(telegram=settings.telegram_enabled, translate=settings.translate_enabled)
 
 
 @router.get("/health")

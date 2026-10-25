@@ -5,6 +5,15 @@ export type Schedule = "full_day" | "shift" | "flexible" | "part_time" | "rotati
 export type WorkFormat = "office" | "remote" | "hybrid" | "rotation";
 export type Employment = "labor" | "gph" | "internship";
 export type Sort = "fresh" | "salary" | "relevance";
+/** Признаки мошенничества (backend/app/quality/scam.py) */
+export type RiskFlag =
+  | "prepayment"
+  | "drop_scheme"
+  | "personal_data"
+  | "easy_money"
+  | "crypto"
+  | "messenger_only"
+  | "too_good";
 
 export interface City {
   slug: string;
@@ -43,11 +52,25 @@ export interface VacancyCard {
   published_at: string;
   has_company_site: boolean;
   relocation: boolean;
+  /** Пусто — всё в порядке. Необязательное: у сохранённых раньше карточек поля нет */
+  risk_flags?: RiskFlag[];
+  /** Зарплата выше верхнего квартиля по тем же критериям */
+  above_market?: boolean;
   sources: SourceLink[];
+}
+
+/** Зарплаты по рынку, ₽ в месяц (середина вилки) */
+export interface SalaryStats {
+  count: number;
+  p25: number;
+  median: number;
+  p75: number;
 }
 
 export interface VacancyDetail extends VacancyCard {
   description: string | null;
+  /** Зарплаты похожих вакансий в том же городе (или стране) */
+  market: SalaryStats | null;
 }
 
 export interface SearchResponse {
@@ -58,8 +81,27 @@ export interface SearchResponse {
   pages: number;
   sort: Sort;
   degraded_sources: { source: string; label: string }[];
+  /** null — мало вакансий с зарплатой, чтобы говорить о рынке */
+  salary_stats: SalaryStats | null;
   /** Бэкенд в фоне дособирает вакансии под эти критерии — выдачу стоит перезапросить */
   refreshing: boolean;
+}
+
+/** Что включено на сервере (GET /api/features) */
+export interface Features {
+  telegram: boolean;
+  translate: boolean;
+}
+
+/** Перевод и выжимка вакансии (POST /api/vacancies/{id}/translate) */
+export interface Translation {
+  title: string;
+  summary: string;
+  requirements: string[];
+  work_language: string;
+  visa_relocation: string;
+  salary: string;
+  description: string;
 }
 
 export interface ApiError {

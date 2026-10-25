@@ -86,6 +86,8 @@ class FacetColumns:
     schedule: Mapped[list[str]] = mapped_column(StrArray, default=list, server_default="{}")
     work_format: Mapped[list[str]] = mapped_column(StrArray, default=list, server_default="{}")
     employment: Mapped[list[str]] = mapped_column(StrArray, default=list, server_default="{}")
+    # признаки мошенничества (app/quality/scam.py); пусто — объявление выглядит нормально
+    risk_flags: Mapped[list[str]] = mapped_column(StrArray, default=list, server_default="{}")
 
 
 class MergedVacancy(TimestampMixin, SalaryColumns, FacetColumns, Base):
@@ -195,3 +197,59 @@ class SearchRefresh(Base):
     requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     hits: Mapped[int] = mapped_column(Integer, default=0)
     last_hit_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SavedSearch(Base):
+    """Поиск, на который подписались в Telegram. Без привязки к человеку: одна запись на
+    одинаковые критерии, а кто подписан — в TgSubscription."""
+
+    __tablename__ = "saved_search"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # параметр deep-link t.me/<бот>?start=<token>: A-Z, a-z, 0-9, _ и -, до 64 символов
+    token: Mapped[str] = mapped_column(String(32), unique=True)
+    criteria_key: Mapped[str] = mapped_column(String(64), unique=True)  # см. jobs/refresh.py
+    criteria: Mapped[dict[str, Any]] = mapped_column(JSONB)  # SearchCriteria.model_dump
+    query: Mapped[str] = mapped_column(String(2048))  # query-строка ссылки на сайт
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TgSubscription(Base):
+    """Подписка чата Telegram на поиск. Храним только id чата — ни имени, ни username.
+    Удаляется по /stop, кнопке «Отписаться» или когда бот заблокирован."""
+
+    __tablename__ = "tg_subscription"
+    __table_args__ = (UniqueConstraint("chat_id", "saved_search_id", name="uq_tg_sub"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, index=True)
+    saved_search_id: Mapped[int] = mapped_column(
+        ForeignKey("saved_search.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # присылаем карточки, появившиеся после этого момента
+    last_checked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    saved_search: Mapped[SavedSearch] = relationship(lazy="joined")
+
+
+class VacancyTranslation(Base):
+    """Перевод и выжимка карточки (app/translate). Один на текст: описание изменилось —
+    text_hash другой, переводим заново. После dedup.rebuild карточки пересоздаются, и их
+    переводы удаляются вместе с ними (ondelete=CASCADE)."""
+
+    __tablename__ = "vacancy_translation"
+    __table_args__ = (UniqueConstraint("merged_id", "text_hash", name="uq_translation_text"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    merged_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("merged_vacancy.id", ondelete="CASCADE"), index=True
+    )
+    text_hash: Mapped[str] = mapped_column(String(64))
+    model: Mapped[str] = mapped_column(String(64))
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB)  # translate.service.Translation
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

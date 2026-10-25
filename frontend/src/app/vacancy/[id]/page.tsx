@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, ShieldAlert, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,9 +6,10 @@ import { Suspense } from "react";
 import { ErrorState } from "@/components/states";
 import { VacancyBadges } from "@/components/vacancy/badges";
 import { SaveButton } from "@/components/vacancy/save-button";
-import { format, t } from "@/i18n";
-import { getVacancy } from "@/lib/api";
-import { formatSalary, relativeDate, salaryNote } from "@/lib/format";
+import { looksRussian, TranslatePanel } from "@/components/vacancy/translate-panel";
+import { format, plural, t } from "@/i18n";
+import { getFeatures, getVacancy } from "@/lib/api";
+import { formatMarket, formatSalary, relativeDate, salaryNote } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/vacancy/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -36,7 +37,7 @@ export default function VacancyPage({ params }: PageProps<"/vacancy/[id]">) {
 
 async function VacancyDetailView({ id }: { id: string }) {
   if (!/^\d+$/.test(id)) notFound();
-  const res = await getVacancy(Number(id));
+  const [res, features] = await Promise.all([getVacancy(Number(id)), getFeatures()]);
   if (!res.ok) {
     if (res.status === 404) notFound();
     return <ErrorState title={t.error.title} body={t.error.body} retryHref={`/vacancy/${id}`} backHref="/" />;
@@ -44,6 +45,7 @@ async function VacancyDetailView({ id }: { id: string }) {
   const v = res.data;
   const salary = formatSalary(v.salary);
   const note = salaryNote(v.salary);
+  const canTranslate = features.ok && features.data.translate && !looksRussian(v.description);
 
   return (
     <article className="animate-rise space-y-6">
@@ -68,7 +70,39 @@ async function VacancyDetailView({ id }: { id: string }) {
           )}
         </p>
         <VacancyBadges card={v} />
+        {v.market && (
+          <div className="rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+            <p className="font-semibold text-muted">
+              <Wallet className="mr-1.5 inline size-4 align-[-3px] text-accent-ink" aria-hidden />
+              {t.market.detailTitle}
+              {v.city ? ` · ${v.city.name}` : ""}
+            </p>
+            <p className="mt-0.5 font-bold">{formatMarket(v.market)}</p>
+            <p className="mt-0.5 text-xs text-muted">
+              {plural(t.market.basis, v.market.count)}. {t.market.note}
+            </p>
+          </div>
+        )}
       </header>
+
+      {v.risk_flags?.length ? (
+        <section
+          aria-labelledby="risk"
+          className="space-y-3 rounded-[28px] bg-danger/8 p-5 ring-1 ring-danger/30"
+        >
+          <h2 id="risk" className="flex items-center gap-2 font-display text-lg font-extrabold text-danger">
+            <ShieldAlert className="size-5" aria-hidden />
+            {t.risk.title}
+          </h2>
+          <p className="text-sm font-semibold">{t.risk.intro}</p>
+          <ul className="list-disc space-y-1.5 pl-5 text-sm">
+            {v.risk_flags.map((flag) => (
+              <li key={flag}>{t.risk.reasons[flag]}</li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">{t.risk.tips}</p>
+        </section>
+      ) : null}
 
       <section aria-labelledby="where" className="space-y-3 rounded-[28px] bg-surface p-5 shadow-card ring-1 ring-line/60">
         <h2 id="where" className="font-display text-lg font-extrabold">
@@ -96,6 +130,8 @@ async function VacancyDetailView({ id }: { id: string }) {
         <p className="text-sm text-muted">{t.detail.respond}</p>
         <SaveButton card={v} />
       </section>
+
+      {canTranslate && <TranslatePanel id={v.id} />}
 
       <section aria-labelledby="desc" className="space-y-3">
         <h2 id="desc" className="font-display text-lg font-extrabold">

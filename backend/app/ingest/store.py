@@ -15,6 +15,7 @@ from app.dedup.normalize import fingerprint, normalize_employer
 from app.dedup.service import Deduplicator
 from app.domain.models import Vacancy
 from app.ingest.currency import to_rub_monthly
+from app.quality.scam import detect_risk_flags
 from app.sources.cities import CityDirectory
 from app.sources.text import detect_relocation
 
@@ -94,6 +95,9 @@ class VacancyStore:
 
     async def _upsert_vacancy(self, v: Vacancy) -> tuple[int, int | None, bool]:
         city = self.cities.get(v.city_slug) if v.city_slug else None
+        salary_rub_from = to_rub_monthly(v.salary_from, v.salary_currency, v.salary_period)
+        salary_rub_to = to_rub_monthly(v.salary_to, v.salary_currency, v.salary_period)
+        experience = v.experience.value if v.experience else None
         values = {
             "source": v.source,
             "external_id": v.external_id,
@@ -117,10 +121,16 @@ class VacancyStore:
             "salary_currency": v.salary_currency,
             "salary_gross": v.salary_gross,
             "salary_period": v.salary_period.value if v.salary_period else None,
-            "salary_rub_from": to_rub_monthly(v.salary_from, v.salary_currency, v.salary_period),
-            "salary_rub_to": to_rub_monthly(v.salary_to, v.salary_currency, v.salary_period),
-            "experience": v.experience.value if v.experience else None,
+            "salary_rub_from": salary_rub_from,
+            "salary_rub_to": salary_rub_to,
+            "experience": experience,
             "relocation": v.relocation or detect_relocation(v.title, v.description),
+            "risk_flags": detect_risk_flags(
+                v.title,
+                v.description,
+                salary_rub_floor=salary_rub_from or salary_rub_to,
+                experience=experience,
+            ),
             "schedule": sorted(s.value for s in v.schedule),
             "work_format": sorted(w.value for w in v.work_format),
             "employment": sorted(e.value for e in v.employment),

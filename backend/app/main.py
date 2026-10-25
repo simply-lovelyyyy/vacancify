@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import install_error_handlers
-from app.api.routes import meta, sources, vacancies
+from app.api.routes import meta, sources, subscriptions, vacancies
 from app.core.config import get_settings
 from app.core.http import configure_shared_cache
 from app.core.logging import configure_logging
@@ -38,13 +38,14 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
     install_error_handlers(app)
     app.include_router(vacancies.router)
     app.include_router(meta.router)
     app.include_router(sources.router)
+    app.include_router(subscriptions.router)
     return app
 
 

@@ -136,6 +136,48 @@ export const en: Dictionary = {
     toList: "Back to the list",
   },
   offline: "You're offline — showing what you saved.",
+  translate: {
+    button: "Translate and explain",
+    loading: "Translating — this can take up to a minute…",
+    title: "The short version",
+    requirements: "What you need",
+    language: "Working language",
+    visa: "Visa and relocation",
+    salary: "Salary in the text",
+    full: "Full translation",
+    hide: "Hide translation",
+    note: "Translated by AI (Claude) — check the original before applying.",
+  },
+  watch: {
+    button: "Follow in Telegram",
+    hint: "I'll send new jobs for this search",
+    error: "Didn't work — try again in a bit",
+  },
+  market: {
+    above: "Above market",
+    range: "Usually {from} – {to}",
+    around: "Usually about {value}",
+    median: "median {value}",
+    listTitle: "Salaries for this search",
+    detailTitle: "What similar jobs pay",
+    basis: { one: "based on {n} job with a salary", few: "based on {n} jobs with a salary", many: "based on {n} jobs with a salary", other: "based on {n} jobs with a salary" },
+    note: "Per month, middle of the range. Hourly rates and suspicious listings are left out.",
+  },
+  risk: {
+    badge: "Careful",
+    title: "This looks like a scam",
+    intro: "We can't be sure, but the text has signs of fraud:",
+    reasons: {
+      prepayment: "They ask you to pay — for training, a uniform, a \"starter kit\" or a deposit. Real employers pay you, not the other way round.",
+      drop_scheme: "They want you to open a card in your name, receive transfers or \"deliver\" things with no questions asked. You'd be the one held responsible.",
+      personal_data: "They ask for your passport, card details or SMS codes before an interview.",
+      easy_money: "They promise \"easy money\", \"passive income\" or multi-level marketing.",
+      crypto: "The job involves crypto exchange or P2P transfers.",
+      messenger_only: "Details only via a private messenger chat, with no real job description.",
+      too_good: "A very high salary with \"no experience needed\".",
+    },
+    tips: "Don't send money, don't open cards or accounts in your name, and don't share documents until you've seen a contract. In doubt? Look up reviews of the company.",
+  },
   footer: {
     privacy: "Privacy",
     note: "Jobs are collected from public job boards. You apply on the board itself.",
@@ -166,6 +208,19 @@ export const en: Dictionary = {
         title: "What the server sees",
         body: [
           "Search parameters — city, query, filters. We use them to fetch fresh jobs and to see which searches are popular. These records aren't linked to a person or a device.",
+        ],
+      },
+      {
+        title: "If you subscribe in Telegram",
+        body: [
+          "We store only the chat id and which searches you follow. Not your name, username or phone number.",
+          "The /stop command deletes all your subscriptions and the chat id. If you block the bot, we delete them automatically.",
+        ],
+      },
+      {
+        title: "Translating jobs",
+        body: [
+          "When you tap \"Translate\", the job text is sent to the Claude API (Anthropic) for translation. Nothing about you is sent — only the job itself.",
         ],
       },
       {

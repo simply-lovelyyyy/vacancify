@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { plural } from "@/i18n";
 import { ru } from "@/i18n/ru";
-import { formatSalary, relativeDate, salaryNote } from "./format";
+import { formatMarket, formatSalary, relativeDate, salaryNote } from "./format";
 
 const nbsp = (s: string | null) => s?.replace(/[  ]/g, " ");
 
@@ -38,5 +38,16 @@ describe("relativeDate", () => {
     expect(relativeDate(new Date(2026, 9, 12, 12, 0).toISOString(), now)).toBe("3 дня назад");
     expect(relativeDate(new Date(2026, 8, 1, 12, 0).toISOString(), now)).toBe("1 сентября");
     expect(relativeDate(new Date(2025, 11, 31, 12, 0).toISOString(), now)).toBe("31 декабря 2025 г.");
+  });
+});
+
+describe("formatMarket", () => {
+  // Intl ставит неразрывные пробелы — сравниваем без различия видов пробелов
+  const flat = (s: string) => s.replace(/\s/g, " ");
+  it("диапазон и медиана, а без разброса — «около»", () => {
+    expect(flat(formatMarket({ count: 20, p25: 58_000, median: 60_000, p75: 87_000 }))).toBe(
+      "Обычно 58 тыс. ₽ – 87 тыс. ₽ · медиана 60 тыс. ₽",
+    );
+    expect(flat(formatMarket({ count: 90, p25: 60_000, median: 60_000, p75: 60_000 }))).toBe("Обычно около 60 тыс. ₽");
   });
 });

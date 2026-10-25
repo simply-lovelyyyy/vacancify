@@ -191,7 +191,12 @@ async def test_arq_queue_enqueues_unique_jobs() -> None:
 
 def test_worker_settings() -> None:
     names = {f.name for f in WorkerSettings.functions} | {c.name for c in WorkerSettings.cron_jobs}
-    assert names == {"refresh_search", "cron:refresh_popular", "cron:deactivate_stale"}
+    assert names == {
+        "refresh_search",
+        "cron:refresh_popular",
+        "cron:deactivate_stale",
+        "cron:notify_subscribers",
+    }
 
 
 async def test_deactivate_stale(session: AsyncSession) -> None:

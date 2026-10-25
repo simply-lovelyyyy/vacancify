@@ -9,7 +9,8 @@
 # (docker-compose.prod.yml, `make prod-up`).
 #
 # Сервисы: db (PostgreSQL), redis (очередь и кэш), migrate (схема + справочник городов,
-# разово), api (FastAPI), worker (arq: досбор, периодический сбор, деактивация), web (Next.js).
+# разово), api (FastAPI), worker (arq: досбор, периодический сбор, деактивация, уведомления),
+# bot (Telegram-бот подписок), web (Next.js).
 
 x-backend: &backend
   build: ./backend
@@ -21,6 +22,11 @@ x-backend: &backend
     SUPERJOB_APP_KEY: ${SUPERJOB_APP_KEY:-}
     JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
     APIFY_TOKEN: ${APIFY_TOKEN:-}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+    SITE_URL: ${SITE_URL:-http://localhost:3000}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    TRANSLATE_DAILY_LIMIT: ${TRANSLATE_DAILY_LIMIT:-300}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
   restart: unless-stopped
 
@@ -88,6 +94,14 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  bot:
+    <<: *backend
+    # Telegram-бот подписок (long polling, порт не нужен). Без TELEGRAM_BOT_TOKEN просто ждёт
+    command: ["python", "-m", "app.bot"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   web:
     build:

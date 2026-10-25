@@ -23,6 +23,8 @@ export function SaveButton({ card }: { card: VacancyCard }) {
     published_at: card.published_at,
     has_company_site: card.has_company_site,
     relocation: card.relocation,
+    risk_flags: card.risk_flags,
+    above_market: card.above_market,
     sources: card.sources,
   };
   return (

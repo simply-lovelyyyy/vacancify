@@ -7,6 +7,7 @@ x-prod-env: &prod-env
   ENV: prod
   DATABASE_URL: postgresql+asyncpg://vacancy:${POSTGRES_PASSWORD:?задай POSTGRES_PASSWORD в .env — длинный случайный пароль}@db:5432/vacancy_hub
   CORS_ORIGINS: '["https://${DOMAIN:?задай DOMAIN в .env}"]'
+  SITE_URL: https://${DOMAIN:?задай DOMAIN в .env}
 
 services:
   db:
@@ -20,6 +21,9 @@ services:
     environment: *prod-env
 
   worker:
+    environment: *prod-env
+
+  bot:
     environment: *prod-env
 
   caddy:

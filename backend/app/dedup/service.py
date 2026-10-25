@@ -106,6 +106,8 @@ def build_card(merged: MergedVacancy, postings: Sequence[Vacancy]) -> None:
         setattr(merged, f, getattr(with_salary, f) if with_salary else None)
     merged.experience = next((p.experience for p in ordered if p.experience), None)
     merged.relocation = any(p.relocation for p in ordered)
+    # подозрение хоть в одном источнике — предупреждаем и на карточке
+    merged.risk_flags = sorted({f for p in ordered for f in p.risk_flags})
     # Признаки объединяем: если хоть один источник говорит «удалёнка», карточка найдётся по ней
     merged.schedule = sorted({s for p in ordered for s in p.schedule})
     merged.work_format = sorted({w for p in ordered for w in p.work_format})

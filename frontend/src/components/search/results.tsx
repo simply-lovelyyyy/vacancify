@@ -1,12 +1,14 @@
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, Wallet } from "lucide-react";
 import Link from "next/link";
 import { format, plural, t } from "@/i18n";
-import { searchVacancies } from "@/lib/api";
+import { getFeatures, searchVacancies } from "@/lib/api";
 import { clearFilters, toSearchParams, type Filters } from "@/lib/filters";
-import { sourcesLine } from "@/lib/format";
+import { formatMarket, sourcesLine } from "@/lib/format";
+import type { SalaryStats } from "@/lib/types";
 import { ErrorState } from "../states";
 import { RefreshWatcher } from "./refresh-watcher";
 import { ResultsList } from "./results-list";
+import { WatchButton } from "./watch-button";
 
 function vibe(f: Filters): string {
   if (f.relocation) return t.vibe.relocation;
@@ -17,7 +19,8 @@ function vibe(f: Filters): string {
 }
 
 export async function Results({ filters }: { filters: Filters }) {
-  const res = await searchVacancies(filters);
+  const [res, features] = await Promise.all([searchVacancies(filters), getFeatures()]);
+  const telegram = features.ok && features.data.telegram;
   if (!res.ok) {
     if (res.status === 422) return <ErrorState title={t.error.title} body={res.message} />;
     return <ErrorState title={t.error.title} body={t.error.body} retryHref={`/?${toSearchParams(filters)}`} />;
@@ -37,6 +40,7 @@ export async function Results({ filters }: { filters: Filters }) {
       )}
 
       <RefreshWatcher active={data.refreshing} query={toSearchParams(filters).toString()} />
+      {telegram && <WatchButton filters={filters} />}
 
       {data.total === 0 ? (
         data.refreshing ? null : <EmptyState filters={filters} />
@@ -48,6 +52,7 @@ export async function Results({ filters }: { filters: Filters }) {
             </h2>
             <p className="text-sm font-semibold text-muted">{vibe(filters)}</p>
           </div>
+          {data.salary_stats && <MarketLine stats={data.salary_stats} />}
           {/* key меняется и после досбора (новый total / первая карточка) — список пересобирается */}
           <ResultsList
             key={`${toSearchParams(filters)}|${data.total}|${data.items[0]?.id ?? ""}`}
@@ -57,6 +62,20 @@ export async function Results({ filters }: { filters: Filters }) {
         </>
       )}
     </section>
+  );
+}
+
+function MarketLine({ stats }: { stats: SalaryStats }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-2xl bg-surface-2 px-4 py-2.5 text-sm">
+      <span className="font-bold">
+        <Wallet className="mr-1.5 inline size-4 align-[-3px] text-accent-ink" aria-hidden />
+        {formatMarket(stats)}
+      </span>
+      <span className="text-xs text-muted" title={t.market.note}>
+        {plural(t.market.basis, stats.count)}
+      </span>
+    </p>
   );
 }
 
