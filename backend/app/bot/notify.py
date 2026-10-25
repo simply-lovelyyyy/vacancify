@@ -7,7 +7,9 @@
   а пуш на телефон предупреждение не покажет;
 - заодно ставим досбор под каждый подписанный поиск, чтобы к следующей проверке данные
   были свежими (сам по себе поиск подписчика на сайт может больше не заходить);
-- бот заблокирован (403) — удаляем все подписки этого чата.
+- бот заблокирован (403) — удаляем все подписки этого чата;
+- сообщение — случайная картинка из app/bot/assets с дайджестом в подписи (подпись ≤ 1024
+  символов, поэтому вакансий в ней может быть меньше alert_items).
 """
 
 import logging
@@ -18,6 +20,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.bot import messages
+from app.bot.cards import send_card
 from app.bot.telegram import TelegramClient, TelegramError
 from app.core.config import get_settings
 from app.db.models import MergedVacancy, TgSubscription
@@ -77,9 +80,19 @@ async def notify_subscribers(client: TelegramClient | None = None) -> int:
                     except UnknownCityError:
                         continue  # город убрали из справочника — подписка просто молчит
                     if total:
-                        text = messages.digest(settings.site_url, label, saved, items, total)
+                        caption = messages.digest_caption(
+                            settings.site_url, label, saved, items, total
+                        )
                         try:
-                            await client.send_message(sub.chat_id, text)
+                            if caption is not None:
+                                # картинка в стиле сайта, к каждому уведомлению — случайная
+                                buttons = messages.site_buttons(settings.site_url, saved)
+                                await send_card(client, sub.chat_id, caption, buttons=buttons)
+                            else:
+                                text = messages.digest(
+                                    settings.site_url, label, saved, items, total
+                                )
+                                await client.send_message(sub.chat_id, text)
                             sent += 1
                         except TelegramError as exc:
                             if exc.chat_gone:

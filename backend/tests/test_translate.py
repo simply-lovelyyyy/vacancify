@@ -79,8 +79,10 @@ async def test_translates_once_then_serves_from_db(
 
 
 async def test_features_and_disabled_without_key(
-    client: AsyncClient, session: AsyncSession
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    get_settings.cache_clear()
     card = await _berlin_card(session)
     assert (await client.get("/api/features")).json()["translate"] is False
     r = await client.post(f"/api/vacancies/{card}/translate")

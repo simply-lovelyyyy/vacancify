@@ -21,6 +21,7 @@ Session = Annotated[AsyncSession, Depends(get_session)]
 
 class SubscriptionLink(BaseModel):
     url: str  # открыть в Telegram: бот сам предложит нажать «Start»
+    code: str  # тот же код вручную — если Telegram не передал его боту по ссылке
 
 
 @router.post("/subscriptions", response_model=SubscriptionLink)
@@ -40,5 +41,5 @@ async def create_subscription_link(
     saved = await saved_search_for(session, criteria, query)
     await session.commit()
     return SubscriptionLink(
-        url=f"https://t.me/{settings.telegram_bot_username}?start={saved.token}"
+        url=f"https://t.me/{settings.telegram_bot_username}?start={saved.token}", code=saved.token
     )

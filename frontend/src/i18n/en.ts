@@ -152,6 +152,9 @@ export const en: Dictionary = {
     button: "Follow in Telegram",
     hint: "I'll send new jobs for this search",
     error: "Didn't work — try again in a bit",
+    codeHint: "Bot replied with help instead of \"Done!\"? Send it this code:",
+    copy: "Copy",
+    copied: "Copied",
   },
   market: {
     above: "Above market",

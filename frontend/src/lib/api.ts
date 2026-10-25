@@ -46,7 +46,9 @@ export function getFeatures() {
 
 /** Ссылка t.me/<бот>?start=… для подписки на этот поиск (параметры — как у поиска). */
 export function createSubscriptionLink(filters: Filters) {
-  return request<{ url: string }>(`/api/subscriptions?${toSearchParams(filters)}`, { method: "POST" });
+  return request<{ url: string; code: string }>(`/api/subscriptions?${toSearchParams(filters)}`, {
+    method: "POST",
+  });
 }
 
 export function translateVacancy(id: number) {

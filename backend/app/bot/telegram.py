@@ -8,6 +8,7 @@
 """
 
 import asyncio
+import json
 import logging
 from typing import Any
 
@@ -56,9 +57,22 @@ class TelegramClient:
         self._http = httpx.AsyncClient(base_url=API, transport=transport, timeout=timeout)
         logging.getLogger("httpx").addFilter(_RedactToken(token))
 
-    async def call(self, method: str, **params: Any) -> Any:
+    async def call(
+        self, method: str, *, files: dict[str, tuple[str, bytes, str]] | None = None, **params: Any
+    ) -> Any:
+        """files — загрузка файлов: тогда запрос multipart/form-data, а вложенные параметры
+        (reply_markup и т. п.) передаются строками JSON, как требует Bot API."""
         for attempt in range(2):
-            response = await self._http.post(f"/bot{self._token}/{method}", json=params)
+            url = f"/bot{self._token}/{method}"
+            if files:
+                form = {
+                    k: v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
+                    for k, v in params.items()
+                    if v is not None
+                }
+                response = await self._http.post(url, data=form, files=files)
+            else:
+                response = await self._http.post(url, json=params)
             try:
                 data = response.json()
             except ValueError:
@@ -88,6 +102,24 @@ class TelegramClient:
         if buttons:
             params["reply_markup"] = {"inline_keyboard": buttons}
         return await self.call("sendMessage", **params)
+
+    async def send_photo(
+        self,
+        chat_id: int,
+        photo: bytes | str,
+        caption: str,
+        buttons: list[list[dict[str, str]]] | None = None,
+    ) -> Any:
+        """photo — байты PNG (загрузка) или file_id уже загруженного файла (рекомендуется:
+        без повторной загрузки). Подпись — до 1024 символов после разбора разметки."""
+        params: dict[str, Any] = {"chat_id": chat_id, "caption": caption, "parse_mode": "HTML"}
+        if buttons:
+            params["reply_markup"] = {"inline_keyboard": buttons}
+        if isinstance(photo, bytes):
+            return await self.call(
+                "sendPhoto", files={"photo": ("card.png", photo, "image/png")}, **params
+            )
+        return await self.call("sendPhoto", photo=photo, **params)
 
     async def close(self) -> None:
         await self._http.aclose()

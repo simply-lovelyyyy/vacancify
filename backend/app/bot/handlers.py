@@ -1,6 +1,7 @@
 """Обработка входящих обновлений: команды и кнопка «Отписаться»."""
 
 import logging
+import re
 from html import escape
 from typing import Any
 
@@ -20,6 +21,12 @@ from app.domain.models import SearchCriteria
 
 log = logging.getLogger(__name__)
 UNSUB = "unsub:"  # callback_data кнопки «Отписаться»: «unsub:<id подписки>» (≤ 64 байт)
+# Код поиска (SavedSearch.token, base64url). Его можно прислать обычным сообщением: Telegram
+# Desktop в уже открытом чате с ботом отправляет по ссылке t.me/…?start=<код> голый /start
+# без параметра (живая проверка 2026-10-25), и подписка по ссылке не срабатывает
+CODE = re.compile(r"[A-Za-z0-9_-]{16}")
+LOOKS_LIKE_CODE = re.compile(r"[A-Za-z0-9_-]{8,24}")  # похоже на код, но с ошибкой
+_PUNCT = re.compile(r"[\s.,;:!?\"'«»`]+")
 
 
 async def handle_update(
@@ -32,12 +39,21 @@ async def handle_update(
     chat = message.get("chat") or {}
     text = (message.get("text") or "").strip()
     # только личные чаты: в группах подписки были бы общими, а данные — чужими
-    if chat.get("type") != "private" or not text.startswith("/"):
-        if chat.get("type") == "private":
-            await client.send_message(chat["id"], messages.HELP)
+    if chat.get("type") != "private":
+        return
+    candidate = _PUNCT.sub("", text)  # «Jhg1…570BO,» после копирования — без лишних знаков
+    if not text.startswith("/") and CODE.fullmatch(candidate):
+        text = f"/start {candidate}"  # прислали код с сайта — то же, что переход по ссылке
+    elif not text.startswith("/") and LOOKS_LIKE_CODE.fullmatch(candidate):
+        await client.send_message(chat["id"], messages.UNKNOWN_CODE)
+        return
+    if not text.startswith("/"):
+        await client.send_message(chat["id"], messages.HELP)
         return
     command, _, arg = text.partition(" ")
     command = command.split("@")[0].lower()
+    # без id чата и текста: только что пришло и было ли с параметром ссылки
+    log.info("команда %s%s", command, " с параметром" if arg.strip() else "")
     async with sessions() as session:
         reply, buttons = await _command(session, chat["id"], command, arg.strip())
         await session.commit()

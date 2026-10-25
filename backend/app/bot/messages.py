@@ -1,6 +1,8 @@
 """Тексты бота (HTML-разметка Telegram: <b>, <i>, <a>; остальное экранируем)."""
 
-from html import escape
+import re
+from html import escape, unescape
+from urllib.parse import urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,9 +13,14 @@ from app.domain.models import SearchCriteria
 
 HELP = (
     "Я присылаю новые вакансии по поискам с сайта VacancyHub.\n\n"
-    "Как подписаться: открой поиск на сайте и нажми «Следить в Telegram».\n\n"
+    "Как подписаться: открой поиск на сайте и нажми «Следить в Telegram». "
+    "Если после этого пришло это сообщение, а не «Готово!», — просто пришли мне код, "
+    "который сайт покажет под кнопкой.\n\n"
     "/list — мои подписки\n"
     "/stop — отписаться от всего и удалить мои данные"
+)
+UNKNOWN_CODE = (
+    "Не нашёл такой код. Скопируй его с сайта целиком — он из 16 знаков, например Jhg1d3QSbek570BO."
 )
 UNKNOWN_LINK = "Не нашёл такой поиск — возможно, ссылка устарела. Открой поиск на сайте ещё раз."
 LIMIT = "У тебя уже {n} подписок — это максимум. Отпишись от лишних в /list."
@@ -91,3 +98,39 @@ def digest(
         f'<a href="{escape(site_url)}/?{escape(saved.query)}">Открыть поиск на сайте →</a>',
     ]
     return "\n".join(lines)
+
+
+def is_public_url(url: str) -> bool:
+    """Telegram делает ссылки кликабельными и принимает URL-кнопки только с публичным доменом:
+    http://localhost:3000 в сообщении остаётся текстом, а кнопка с ним — ошибка 400."""
+    host = (urlsplit(url).hostname or "").lower()
+    local = host in {"localhost", "127.0.0.1", "::1"} or host.endswith(
+        (".localhost", ".local", ".test")
+    )
+    return "." in host and not local
+
+
+def site_buttons(site_url: str, saved: SavedSearch) -> list[list[dict[str, str]]] | None:
+    if not is_public_url(site_url):
+        return None
+    return [[{"text": "Открыть поиск на сайте →", "url": f"{site_url}/?{saved.query}"}]]
+
+
+CAPTION_LIMIT = 1024  # подпись к фото: 0–1024 символа после разбора разметки (Bot API)
+
+
+def visible_len(html_text: str) -> int:
+    """Длина так, как её считает Telegram: без тегов и с раскрытыми &amp; и т. п."""
+    return len(unescape(re.sub(r"<[^>]+>", "", html_text)))
+
+
+def digest_caption(
+    site_url: str, label: str, saved: SavedSearch, items: list[MergedVacancy], total: int
+) -> str | None:
+    """Дайджест, урезанный до подписи к картинке: убираем вакансии с конца, пока не влезет
+    («…и ещё N» досчитывается сам). None — не влезает даже одна, отправим текстом."""
+    for n in range(len(items), 0, -1):
+        text = digest(site_url, label, saved, items[:n], total)
+        if visible_len(text) <= CAPTION_LIMIT:
+            return text
+    return None

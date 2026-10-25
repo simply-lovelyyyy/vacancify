@@ -4,6 +4,8 @@ import json
 import logging
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from email import policy
+from email.parser import BytesParser
 from typing import Any
 
 import httpx
@@ -12,16 +14,26 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.bot import cards, messages
 from app.bot.handlers import handle_update
 from app.bot.notify import notify_subscribers
 from app.bot.telegram import TelegramClient
 from app.core.config import get_settings
-from app.db.models import TgSubscription
+from app.db.models import SavedSearch, TgSubscription
 from app.db.session import get_sessionmaker
 from tests.factories import add_city, add_merged
 
 TOKEN = "123456:test-token"
 CHAT = 777
+
+
+@pytest.fixture(autouse=True)
+def _one_card(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    # одна карточка вместо случайной — чтобы проверить повторную отправку по file_id
+    monkeypatch.setattr(cards, "CARDS", cards.CARDS[:1])
+    cards.reset_file_ids()
+    yield
+    cards.reset_file_ids()
 
 
 @pytest.fixture
@@ -43,18 +55,44 @@ class FakeTelegram:
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         method = request.url.path.rsplit("/", 1)[-1]
-        params = json.loads(request.content or b"{}")
+        content_type = request.headers.get("content-type", "")
+        if content_type.startswith("multipart/form-data"):
+            params = _form_fields(content_type, request.read())
+        else:
+            params = json.loads(request.content or b"{}")
         self.calls.append((method, params))
-        if params.get("chat_id") in self.blocked:
+        if int(params.get("chat_id", 0)) in self.blocked:
             body = {"ok": False, "error_code": 403, "description": "Forbidden: bot was blocked"}
             return httpx.Response(403, json=body)
-        return httpx.Response(200, json={"ok": True, "result": True})
+        result: Any = True
+        if method == "sendPhoto":
+            # как в Bot API: массив размеров, последний — самый крупный
+            result = {"photo": [{"file_id": "small"}, {"file_id": "file-1"}]}
+        return httpx.Response(200, json={"ok": True, "result": result})
 
     def client(self) -> TelegramClient:
         return TelegramClient(TOKEN, transport=httpx.MockTransport(self.handler))
 
     def texts(self) -> list[str]:
-        return [p["text"] for m, p in self.calls if m == "sendMessage"]
+        return [
+            p.get("text") or p.get("caption", "") for m, p in self.calls if m.startswith("send")
+        ]
+
+
+def _form_fields(content_type: str, body: bytes) -> dict[str, Any]:
+    """multipart/form-data → поля; у загруженного файла значение «<upload>»."""
+    parsed = BytesParser(policy=policy.HTTP).parsebytes(
+        f"Content-Type: {content_type}\r\n\r\n".encode() + body
+    )
+    fields: dict[str, Any] = {}
+    for part in parsed.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if part.get_filename():
+            fields[name] = "<upload>"
+        else:
+            # httpx шлёт поля в UTF-8 без charset — декодируем сами
+            fields[name] = part.get_payload(decode=True).decode("utf-8")
+    return fields
 
 
 def message(text: str, chat_id: int = CHAT) -> dict[str, Any]:
@@ -69,7 +107,12 @@ async def subscription_token(client: AsyncClient, params: dict[str, str]) -> str
     return str(url.rsplit("=", 1)[1])
 
 
-async def test_link_is_disabled_without_bot(client: AsyncClient, session: AsyncSession) -> None:
+async def test_link_is_disabled_without_bot(
+    client: AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # настоящий backend/.env может содержать токен — переменная окружения важнее файла
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "")
+    get_settings.cache_clear()
     await add_city(session, "kazan", "Казань")
     await session.commit()
     r = await client.post("/api/subscriptions", params={"city": "kazan"})
@@ -101,6 +144,14 @@ async def test_start_list_unsubscribe_stop(
     await handle_update(message(f"/start {token}"), bot, sessions)
     assert "бариста · Казань · ещё 1 фильтр" in tg.texts()[-1]
     await handle_update(message(f"/start {token}"), bot, sessions)  # повторно — не дублируем
+    await handle_update(message("/stop"), bot, sessions)
+    # Telegram Desktop может прислать голый /start — тогда код присылают сообщением
+    await handle_update(message("/start"), bot, sessions)
+    assert "пришли мне код" in tg.texts()[-1]
+    await handle_update(message(token[1:] + ","), bot, sessions)  # потеряли знак при копировании
+    assert "Не нашёл такой код" in tg.texts()[-1]
+    await handle_update(message(f" {token}, "), bot, sessions)
+    assert "Готово!" in tg.texts()[-1]
     await handle_update(message("/start nope"), bot, sessions)
     assert "ссылка устарела" in tg.texts()[-1]
 
@@ -150,6 +201,8 @@ async def test_notify_sends_new_cards_once_and_skips_scams(
     await session.commit()
 
     assert await notify_subscribers(tg.client()) == 1
+    method, params = tg.calls[-1]
+    assert method == "sendPhoto" and params["photo"] == "<upload>"  # картинка + подпись
     text = tg.texts()[-1]
     assert "1 новая вакансия" in text
     assert f'href="https://vh.test/vacancy/{fresh.id}"' in text
@@ -157,6 +210,32 @@ async def test_notify_sends_new_cards_once_and_skips_scams(
     assert "q=%D0%B1%D0%B0%D1%80%D0%B8%D1%81%D1%82%D0%B0" in text  # ссылка на поиск на сайте
 
     assert await notify_subscribers(tg.client()) == 0  # второй раз то же не присылаем
+
+
+async def test_cards_upload_once_and_caption_fits(
+    client: AsyncClient, session: AsyncSession, telegram_on: None
+) -> None:
+    kazan = await add_city(session, "kazan", "Казань")
+    await session.commit()
+    token = await subscription_token(client, {"city": "kazan"})
+    tg = FakeTelegram()
+    await handle_update(message(f"/start {token}"), tg.client(), get_sessionmaker())
+    for round_ in range(2):
+        await session.execute(
+            update(TgSubscription).values(last_checked_at=datetime.now(UTC) - timedelta(hours=1))
+        )
+        for i in range(8):  # длинные названия — подпись должна ужаться до 1024 символов
+            await add_merged(
+                session, f"Вакансия {round_}-{i} " + "очень длинное название " * 6, city=kazan
+            )
+        await session.commit()
+        assert await notify_subscribers(tg.client()) == 1
+
+    photos = [p for m, p in tg.calls if m == "sendPhoto"]
+    # первый раз загрузили файл, второй — тот же по file_id (одна и та же карточка в тесте)
+    assert [p["photo"] for p in photos] == ["<upload>", "file-1"]
+    assert all(messages.visible_len(p["caption"]) <= messages.CAPTION_LIMIT for p in photos)
+    assert "…и ещё" in photos[0]["caption"]
 
 
 async def test_blocked_bot_removes_chat(
@@ -195,3 +274,21 @@ async def test_token_is_not_logged() -> None:
         logger.disabled = disabled
     assert lines and not any(TOKEN in line for line in lines)
     assert any("<token>" in line for line in lines)
+
+
+@pytest.mark.parametrize(
+    ("url", "public"),
+    [
+        ("https://vacancyhub.ru", True),
+        ("https://vh.test", False),
+        ("http://localhost:3000", False),
+        ("http://127.0.0.1:3000", False),
+    ],
+)
+def test_site_button_only_for_public_domain(url: str, public: bool) -> None:
+    # Telegram не делает кликабельными ссылки на localhost, а URL-кнопку с ним отклоняет (400)
+    saved = SavedSearch(token="t" * 16, criteria_key="k", criteria={}, query="city=kazan")
+    buttons = messages.site_buttons(url, saved)
+    assert (buttons is not None) is public
+    if buttons:
+        assert buttons[0][0]["url"] == f"{url}/?city=kazan"
