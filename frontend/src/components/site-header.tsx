@@ -10,7 +10,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-14 w-full max-w-3xl items-center gap-3 px-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-2 rounded-xl" aria-label={t.app.name}>
           <span className="bg-hero grid size-8 place-items-center rounded-[10px] font-display text-sm font-extrabold text-white shadow-card transition-transform group-hover:-rotate-6">
-            vh
+            vf
           </span>
           <span className="font-display text-base font-extrabold tracking-tight">{t.app.name}</span>
         </Link>

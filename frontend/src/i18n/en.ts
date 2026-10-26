@@ -4,7 +4,7 @@ import type { Dictionary } from "./ru";
 export const en: Dictionary = {
   locale: "en-US",
   app: {
-    name: "VacancyHub",
+    name: "Vacancify",
     tagline: "Every job board in one window",
     description: "We search every board at once, merge duplicates and show where else a job is posted.",
   },

@@ -6,9 +6,13 @@
 //
 // Шрифты — с Google Fonts (OFL): https://fonts.google.com/specimen/Unbounded и /Manrope.
 // В репозиторий кладём только готовые PNG — бот выбирает одну наугад к каждому уведомлению.
+// Там же avatar.png — аватарка бота и welcome.png — картинка приветствия (640×360, блок
+// «What can this bot do?»); обе загружаются вручную в @BotFather.
+// Заодно — иконки сайта и PWA (public/icon-*.png, src/app/icon.png, src/app/apple-icon.png).
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createElement as h } from "react";
 import { ImageResponse } from "next/og.js"; // ESM: у next нет exports-карты, нужен .js
 
@@ -130,15 +134,127 @@ function card({ title, chip, theme }) {
             fontSize: 26,
           },
         },
-        "vh",
+        "vf",
       ),
       h(
         "div",
         { style: { display: "flex", flexDirection: "column" } },
-        h("div", { style: { fontFamily: "Unbounded", fontSize: 30, color: t.title } }, "VacancyHub"),
+        h("div", { style: { fontFamily: "Unbounded", fontSize: 30, color: t.title } }, "Vacancify"),
         h("div", { style: { fontSize: 24, fontWeight: 600, color: t.text } }, "Все вакансии в одном окне"),
       ),
     ),
+  );
+}
+
+// Аватарка: Telegram обрезает её по кругу, поэтому всё важное — в центре
+function avatar() {
+  return h(
+    "div",
+    {
+      style: {
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundImage: HERO,
+        position: "relative",
+        overflow: "hidden",
+      },
+    },
+    h("div", { style: { position: "absolute", display: "flex", width: 360, height: 360, borderRadius: 9999, left: -120, top: -140, backgroundColor: "rgba(255,255,255,0.14)" } }),
+    h("div", { style: { position: "absolute", display: "flex", width: 260, height: 260, borderRadius: 9999, right: -90, bottom: -100, backgroundColor: "rgba(200,245,58,0.3)" } }),
+    h(
+      "div",
+      { style: { display: "flex", position: "relative", transform: "rotate(-6deg)" } },
+      h("div", { style: { display: "flex", fontFamily: "Unbounded", fontSize: 260, color: "#ffffff", letterSpacing: -12, lineHeight: 1 } }, "vf"),
+      // «новое уведомление» — лаймовая точка с обводкой цвета градиента
+      h("div", {
+        style: {
+          position: "absolute",
+          display: "flex",
+          width: 84,
+          height: 84,
+          borderRadius: 9999,
+          right: -96,
+          top: -34,
+          backgroundColor: LIME,
+          border: "10px solid #c13cff",
+        },
+      }),
+    ),
+  );
+}
+
+// Приветствие: 640×360 — размер, который просит BotFather для «Welcome Picture»
+function welcome() {
+  const pill = (text) =>
+    h(
+      "div",
+      {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          padding: "7px 14px",
+          borderRadius: 9999,
+          backgroundColor: "rgba(255,255,255,0.18)",
+          color: "#ffffff",
+          fontSize: 16,
+          fontWeight: 800,
+        },
+      },
+      h("div", { style: { display: "flex", width: 8, height: 8, borderRadius: 9999, backgroundColor: LIME } }),
+      text,
+    );
+  return h(
+    "div",
+    {
+      style: {
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        padding: "34px 40px",
+        backgroundImage: HERO,
+        position: "relative",
+        overflow: "hidden",
+        fontFamily: "Manrope",
+      },
+    },
+    h("div", { style: { position: "absolute", display: "flex", width: 260, height: 260, borderRadius: 9999, right: -70, top: -90, backgroundColor: "rgba(255,255,255,0.14)" } }),
+    h("div", { style: { position: "absolute", display: "flex", width: 130, height: 130, borderRadius: 9999, right: 90, bottom: -50, backgroundColor: "rgba(200,245,58,0.35)" } }),
+    h(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 12 } },
+      h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            backgroundColor: "#ffffff",
+            color: "#6b3cff",
+            fontFamily: "Unbounded",
+            fontSize: 16,
+          },
+        },
+        "vf",
+      ),
+      h("div", { style: { display: "flex", fontFamily: "Unbounded", fontSize: 20, color: "#ffffff" } }, "Vacancify"),
+    ),
+    h(
+      "div",
+      { style: { display: "flex", flexDirection: "column", gap: 6 } },
+      h("div", { style: { display: "flex", fontFamily: "Unbounded", fontSize: 44, lineHeight: 1.05, letterSpacing: -1, color: "#ffffff" } }, "Вакансии сами"),
+      h("div", { style: { display: "flex", fontFamily: "Unbounded", fontSize: 44, lineHeight: 1.05, letterSpacing: -1, color: LIME } }, "придут к тебе"),
+    ),
+    h("div", { style: { display: "flex", gap: 10 } }, pill("новое по твоему поиску"), pill("раз в час"), pill("без спама")),
   );
 }
 
@@ -154,4 +270,58 @@ for (const c of CARDS) {
   const png = Buffer.from(await image.arrayBuffer());
   await writeFile(join(outDir, c.file), png);
   console.log(`${c.file}: ${(png.length / 1024).toFixed(0)} KB`);
+}
+
+const avatarPng = Buffer.from(
+  await new ImageResponse(avatar(), { width: 640, height: 640, fonts }).arrayBuffer(),
+);
+await writeFile(join(outDir, "avatar.png"), avatarPng);
+console.log(`avatar.png: ${(avatarPng.length / 1024).toFixed(0)} KB`);
+
+const welcomePng = Buffer.from(
+  await new ImageResponse(welcome(), { width: 640, height: 360, fonts }).arrayBuffer(),
+);
+await writeFile(join(outDir, "welcome.png"), welcomePng);
+console.log(`welcome.png: ${(welcomePng.length / 1024).toFixed(0)} KB`);
+
+// Иконки приложения: «vf» на градиенте. rounded — со скруглёнными углами (вкладка браузера,
+// обычная иконка PWA), full — квадрат без скругления (iOS и maskable скругляют сами;
+// у maskable буквы мельче — в безопасной зоне 80 %)
+const frontendDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ICONS = [
+  { file: "public/icon-192.png", size: 192, shape: "rounded", scale: 0.42 },
+  { file: "public/icon-512.png", size: 512, shape: "rounded", scale: 0.42 },
+  { file: "public/icon-maskable-512.png", size: 512, shape: "full", scale: 0.32 },
+  { file: "src/app/icon.png", size: 64, shape: "rounded", scale: 0.46 },
+  { file: "src/app/apple-icon.png", size: 180, shape: "full", scale: 0.42 },
+];
+
+function appIcon({ size, shape, scale }) {
+  return h(
+    "div",
+    {
+      style: {
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundImage: HERO,
+        borderRadius: shape === "rounded" ? size * 0.22 : 0,
+      },
+    },
+    h(
+      "div",
+      { style: { display: "flex", fontFamily: "Unbounded", fontSize: size * scale, color: "#ffffff", letterSpacing: -size * scale * 0.04 } },
+      "vf",
+    ),
+  );
+}
+
+for (const icon of ICONS) {
+  const png = Buffer.from(
+    await new ImageResponse(appIcon(icon), { width: icon.size, height: icon.size, fonts }).arrayBuffer(),
+  );
+  await writeFile(join(frontendDir, icon.file), png);
+  console.log(`${icon.file}: ${(png.length / 1024).toFixed(0)} KB`);
 }

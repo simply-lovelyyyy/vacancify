@@ -28,7 +28,7 @@ def create_app() -> FastAPI:
     # В продакшене документацию API не публикуем — она для разработки
     docs = settings.env != "prod"
     app = FastAPI(
-        title="Vacancy Hub API",
+        title="Vacancify API",
         version="0.1.0",
         lifespan=lifespan,
         docs_url="/docs" if docs else None,

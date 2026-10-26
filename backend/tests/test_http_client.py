@@ -27,7 +27,7 @@ async def test_sends_user_agent_with_contact_and_caches() -> None:
     }
     assert await client.get_json("https://api.example.test/x", {"a": "1"}) == {"ok": True}
     assert len(calls) == 1  # второй ответ из кэша, None-параметры не влияют на ключ
-    assert calls[0].headers["User-Agent"] == "VacancyHub/0.1 (test@example.com)"
+    assert calls[0].headers["User-Agent"] == "Vacancify/0.1 (test@example.com)"
     assert "b" not in calls[0].url.params
 
 

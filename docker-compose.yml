@@ -1,4 +1,4 @@
-# Весь VacancyHub одной командой: `make up` (или `docker compose up --build`).
+# Весь Vacancify одной командой: `make up` (или `docker compose up --build`).
 # Переменные берутся из .env в корне (скопируй .env.example → .env).
 #
 #   http://localhost:3000       — сайт

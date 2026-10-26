@@ -39,7 +39,7 @@ def _one_card(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 @pytest.fixture
 def telegram_on(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", TOKEN)
-    monkeypatch.setenv("TELEGRAM_BOT_USERNAME", "vacancyhub_test_bot")
+    monkeypatch.setenv("TELEGRAM_BOT_USERNAME", "vacancify_test_bot")
     monkeypatch.setenv("SITE_URL", "https://vh.test")
     get_settings.cache_clear()
     yield
@@ -103,7 +103,7 @@ async def subscription_token(client: AsyncClient, params: dict[str, str]) -> str
     r = await client.post("/api/subscriptions", params=params)
     assert r.status_code == 200, r.text
     url = r.json()["url"]
-    assert url.startswith("https://t.me/vacancyhub_test_bot?start=")
+    assert url.startswith("https://t.me/vacancify_test_bot?start=")
     return str(url.rsplit("=", 1)[1])
 
 
@@ -279,7 +279,7 @@ async def test_token_is_not_logged() -> None:
 @pytest.mark.parametrize(
     ("url", "public"),
     [
-        ("https://vacancyhub.ru", True),
+        ("https://vacancify.ru", True),
         ("https://vh.test", False),
         ("http://localhost:3000", False),
         ("http://127.0.0.1:3000", False),

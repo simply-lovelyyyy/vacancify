@@ -3,7 +3,7 @@
 export const ru = {
   locale: "ru-RU",
   app: {
-    name: "VacancyHub",
+    name: "Vacancify",
     tagline: "Все вакансии в одном окне",
     description: "Ищем по всем площадкам сразу, склеиваем дубли и показываем, где ещё висит вакансия.",
   },

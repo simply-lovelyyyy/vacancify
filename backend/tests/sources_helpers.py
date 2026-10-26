@@ -60,7 +60,7 @@ async def _no_sleep(_: float) -> None:
 def make_client(handler: Callable[[httpx.Request], httpx.Response], **policy: Any) -> PoliteClient:
     defaults: dict[str, Any] = {"min_interval_s": 0, "respect_robots": False}
     return PoliteClient(
-        "VacancyHub/0.1 (test@example.com)",
+        "Vacancify/0.1 (test@example.com)",
         HttpPolicy(**{**defaults, **policy}),
         transport=httpx.MockTransport(handler),
         cache=MemoryCache(),

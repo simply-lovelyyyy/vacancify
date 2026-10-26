@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     dedup_salary_tolerance: float = 0.15
 
     # Исходящие запросы к источникам
-    app_name: str = "VacancyHub"
+    app_name: str = "Vacancify"
     app_version: str = "0.1"
     contact_email: str = "TODO@example.com"
     sources_config: Path = BACKEND_DIR / "sources.yaml"
