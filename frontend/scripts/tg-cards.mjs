@@ -8,6 +8,9 @@
 // В репозиторий кладём только готовые PNG — бот выбирает одну наугад к каждому уведомлению.
 // Там же avatar.png — аватарка бота и welcome.png — картинка приветствия (640×360, блок
 // «What can this bot do?»); обе загружаются вручную в @BotFather.
+// Bot API принимает аватарку только в JPG: после генерации
+//   sips -s format jpeg ../backend/app/bot/assets/avatar.png --out ../backend/app/bot/assets/avatar.jpg
+// (macOS; на Linux — любая конвертация PNG → JPG), затем `make bot-setup`.
 // Заодно — иконки сайта и PWA (public/icon-*.png, src/app/icon.png, src/app/apple-icon.png).
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";

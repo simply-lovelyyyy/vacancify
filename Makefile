@@ -6,7 +6,7 @@ NPM := cd frontend && PATH=$(HOME)/.local/bin:$$PATH npm
 
 PROD := docker compose -f docker-compose.yml -f docker-compose.prod.yml
 
-.PHONY: prod-up prod-down prod-logs prod-ps prod-backup prod-restore install devdb migrate seed sync-cities ingest dedup-rebuild refresh deactivate worker api web test lint fmt up down logs
+.PHONY: bot-setup prod-up prod-down prod-logs prod-ps prod-backup prod-restore install devdb migrate seed sync-cities ingest dedup-rebuild refresh deactivate worker api web test lint fmt up down logs
 
 up:  ## поднять всё в Docker: http://localhost:3000, API — http://localhost:8000/docs
 	docker compose up --build -d
@@ -71,6 +71,9 @@ refresh:  ## без Redis: разово обновить популярные г
 
 deactivate:  ## без Redis: скрыть объявления, которых давно нет в источниках
 	DATABASE_URL=$$($(UV) run python scripts/devdb.py) $(UV) run python -m app.jobs.cli stale
+
+bot-setup:  ## имя, описание, команды и аватарка Telegram-бота (нужен TELEGRAM_BOT_TOKEN)
+	$(UV) run python -m app.bot.setup
 
 worker:  ## воркер arq (нужен REDIS_URL)
 	$(UV) run arq app.jobs.worker.WorkerSettings
