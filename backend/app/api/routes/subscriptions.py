@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.criteria import search_criteria
 from app.api.errors import ApiError
+from app.api.ratelimit import rate_limit
 from app.bot.subscriptions import saved_search_for
 from app.core.config import get_settings
 from app.db.session import get_session
@@ -24,7 +25,11 @@ class SubscriptionLink(BaseModel):
     code: str  # тот же код вручную — если Telegram не передал его боту по ссылке
 
 
-@router.post("/subscriptions", response_model=SubscriptionLink)
+@router.post(
+    "/subscriptions",
+    response_model=SubscriptionLink,
+    dependencies=[Depends(rate_limit("subscriptions", 30, 3600))],  # 30 в час с одного IP
+)
 async def create_subscription_link(
     request: Request,
     session: Session,

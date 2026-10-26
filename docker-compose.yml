@@ -108,6 +108,7 @@ services:
       context: ./frontend
       args:
         BACKEND_URL: http://api:8000
+        SITE_URL: ${SITE_URL:-http://localhost:3000}
     environment:
       BACKEND_URL: http://api:8000
     healthcheck:

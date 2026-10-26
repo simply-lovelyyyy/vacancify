@@ -26,6 +26,11 @@ services:
   bot:
     environment: *prod-env
 
+  web:
+    build:
+      args:
+        SITE_URL: https://${DOMAIN:?задай DOMAIN в .env}
+
   caddy:
     image: caddy:2.10-alpine
     ports:

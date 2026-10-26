@@ -11,7 +11,8 @@
 // Bot API принимает аватарку только в JPG: после генерации
 //   sips -s format jpeg ../backend/app/bot/assets/avatar.png --out ../backend/app/bot/assets/avatar.jpg
 // (macOS; на Linux — любая конвертация PNG → JPG), затем `make bot-setup`.
-// Заодно — иконки сайта и PWA (public/icon-*.png, src/app/icon.png, src/app/apple-icon.png).
+// Заодно — иконки сайта и PWA (public/icon-*.png, src/app/icon.png, src/app/apple-icon.png)
+// и превью ссылок src/app/opengraph-image.png (1200×630).
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -328,3 +329,80 @@ for (const icon of ICONS) {
   await writeFile(join(frontendDir, icon.file), png);
   console.log(`${icon.file}: ${(png.length / 1024).toFixed(0)} KB`);
 }
+
+// Превью ссылок (Open Graph): то, что видно, когда ссылкой на сайт делятся в мессенджере
+function ogImage() {
+  const pill = (text) =>
+    h(
+      "div",
+      {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          padding: "12px 24px",
+          borderRadius: 9999,
+          backgroundColor: "rgba(255,255,255,0.18)",
+          color: "#ffffff",
+          fontSize: 28,
+          fontWeight: 800,
+        },
+      },
+      h("div", { style: { display: "flex", width: 12, height: 12, borderRadius: 9999, backgroundColor: LIME } }),
+      text,
+    );
+  return h(
+    "div",
+    {
+      style: {
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        padding: "64px 72px",
+        backgroundImage: HERO,
+        position: "relative",
+        overflow: "hidden",
+        fontFamily: "Manrope",
+      },
+    },
+    ...BLOBS.hero.map((style) => h("div", { style: { position: "absolute", borderRadius: 9999, display: "flex", ...style } })),
+    h(
+      "div",
+      { style: { display: "flex", alignItems: "center", gap: 20 } },
+      h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 76,
+            height: 76,
+            borderRadius: 22,
+            backgroundColor: "#ffffff",
+            color: "#6b3cff",
+            fontFamily: "Unbounded",
+            fontSize: 30,
+          },
+        },
+        "vf",
+      ),
+      h("div", { style: { display: "flex", fontFamily: "Unbounded", fontSize: 40, color: "#ffffff" } }, "Vacancify"),
+    ),
+    h(
+      "div",
+      { style: { display: "flex", flexDirection: "column", gap: 8 } },
+      h("div", { style: { display: "flex", fontFamily: "Unbounded", fontSize: 84, lineHeight: 1.05, letterSpacing: -2, color: "#ffffff" } }, "Все вакансии"),
+      h("div", { style: { display: "flex", fontFamily: "Unbounded", fontSize: 84, lineHeight: 1.05, letterSpacing: -2, color: LIME } }, "в одном окне"),
+    ),
+    h("div", { style: { display: "flex", gap: 16 } }, pill("Россия"), pill("зарубежье"), pill("удалёнка"), pill("без дублей")),
+  );
+}
+
+const ogPng = Buffer.from(
+  await new ImageResponse(ogImage(), { width: 1200, height: 630, fonts }).arrayBuffer(),
+);
+await writeFile(join(frontendDir, "src/app/opengraph-image.png"), ogPng);
+console.log(`src/app/opengraph-image.png: ${(ogPng.length / 1024).toFixed(0)} KB`);

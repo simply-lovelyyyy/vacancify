@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.criteria import search_criteria
 from app.api.errors import ApiError
+from app.api.ratelimit import rate_limit
 from app.api.schemas import (
     DegradedSource,
     SalaryStatsOut,
@@ -102,7 +103,11 @@ async def get_vacancy(vacancy_id: int, session: Session) -> VacancyDetail:
 _TRANSLATE_STATUS = {"not_configured": 503, "limit": 429, "busy": 503, "no_text": 422}
 
 
-@router.post("/{vacancy_id}/translate", response_model=Translation)
+@router.post(
+    "/{vacancy_id}/translate",
+    response_model=Translation,
+    dependencies=[Depends(rate_limit("translate", 20, 3600))],  # 20 в час с одного IP
+)
 async def translate_vacancy(vacancy_id: int, session: Session) -> Translation:
     """Перевод и выжимка на русском. Первый запрос по карточке ходит в Claude API,
     следующие отдаются из базы."""

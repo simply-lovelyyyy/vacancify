@@ -11,7 +11,10 @@ COPY . .
 # next.config (в том числе прокси /api/* → BACKEND_URL) вшивается в сборку,
 # поэтому адрес API нужен уже на этапе build
 ARG BACKEND_URL=http://api:8000
+# публичный адрес сайта — для абсолютных ссылок в метаданных (Open Graph), robots и sitemap
+ARG SITE_URL=http://localhost:3000
 ENV BACKEND_URL=$BACKEND_URL \
+    SITE_URL=$SITE_URL \
     NEXT_TELEMETRY_DISABLED=1 \
     NEXT_OUTPUT=standalone
 RUN npm run build

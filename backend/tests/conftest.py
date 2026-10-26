@@ -46,6 +46,13 @@ def database() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def _reset_rate_limits() -> None:
+    from app.api.ratelimit import reset
+
+    reset()
+
+
+@pytest.fixture(autouse=True)
 def _reset_http_state() -> None:
     from app.core.http import reset_shared_state
 

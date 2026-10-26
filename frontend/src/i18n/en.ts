@@ -90,6 +90,8 @@ export const en: Dictionary = {
     retry: "Try again",
     notFoundTitle: "Job not found",
     notFoundBody: "It may have been closed. Happens — there are others.",
+    pageNotFoundTitle: "This page doesn't exist",
+    pageNotFoundBody: "Maybe the link has a typo. The jobs are still here, though.",
     backToSearch: "Back to search",
   },
   card: {

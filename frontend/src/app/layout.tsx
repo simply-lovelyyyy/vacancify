@@ -4,6 +4,7 @@ import { MobileNav, SiteHeader } from "@/components/site-header";
 import { ServiceWorker } from "@/components/service-worker";
 import { SiteFooter } from "@/components/site-footer";
 import { locale, t } from "@/i18n";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"] });
@@ -14,8 +15,18 @@ const unbounded = Unbounded({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: `${t.app.name} — ${t.app.tagline}`, template: `%s · ${t.app.name}` },
   description: t.app.description,
+  // картинка — app/opengraph-image.png (Next подставляет её сам)
+  openGraph: {
+    type: "website",
+    siteName: t.app.name,
+    locale: t.locale.replace("-", "_"),
+    title: `${t.app.name} — ${t.app.tagline}`,
+    description: t.app.description,
+  },
+  twitter: { card: "summary_large_image" },
   applicationName: t.app.name,
   appleWebApp: { capable: true, title: t.app.name, statusBarStyle: "black-translucent" },
 };

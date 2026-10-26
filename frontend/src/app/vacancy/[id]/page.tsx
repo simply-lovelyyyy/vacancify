@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: PageProps<"/vacancy/[id]">): 
   const res = await getVacancy(Number(id));
   if (!res.ok) return { title: t.error.notFoundTitle };
   const v = res.data;
-  return { title: v.title, description: [v.employer, v.city?.name, formatSalary(v.salary)].filter(Boolean).join(" · ") };
+  const description = [v.employer, v.city?.name, formatSalary(v.salary)].filter(Boolean).join(" · ");
+  // превью ссылки на вакансию в мессенджерах — с её названием, а не общим заголовком сайта
+  return { title: v.title, description, openGraph: { title: v.title, description } };
 }
 
 export default function VacancyPage({ params }: PageProps<"/vacancy/[id]">) {

@@ -135,3 +135,18 @@ async def test_empty_description(
     card = await _berlin_card(session, description=None)
     r = await client.post(f"/api/vacancies/{card}/translate")
     assert r.status_code == 422 and claude.requests == []
+
+
+async def test_translate_is_rate_limited_per_ip(
+    client: AsyncClient, session: AsyncSession, claude: FakeClaude
+) -> None:
+    card = await _berlin_card(session)
+    me, other = {"X-Forwarded-For": "203.0.113.5"}, {"X-Forwarded-For": "198.51.100.7"}
+    for _ in range(20):
+        assert (
+            await client.post(f"/api/vacancies/{card}/translate", headers=me)
+        ).status_code == 200
+    r = await client.post(f"/api/vacancies/{card}/translate", headers=me)
+    assert r.status_code == 429 and r.json()["error"]["code"] == "rate_limited"
+    # у другого адреса свой счётчик
+    assert (await client.post(f"/api/vacancies/{card}/translate", headers=other)).status_code == 200

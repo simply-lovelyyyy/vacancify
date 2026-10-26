@@ -21,7 +21,7 @@ Compose поднимает PostgreSQL, Redis, разовую миграцию с
 
 Нужен VPS с Ubuntu 24.04, Docker и плагином Compose. На старте хватит 2 vCPU, 4 ГБ RAM и 40 ГБ диска. Наружу открыты только порты 80 и 443: Caddy выпускает и продлевает HTTPS-сертификаты Let's Encrypt сам. API и сайт слушают только `127.0.0.1` и сети Docker.
 
-1. **DNS.** У регистратора домена заведи A-записи `example.ru` и `www.example.ru` на IP сервера. Дождись, пока они начнут резолвиться (`dig +short example.ru`).
+1. **DNS.** В панели reg.ru (домен → «DNS-серверы и управление зоной») заведи A-записи `vacancify.ru` и `www.vacancify.ru` на IP сервера. Дождись, пока они начнут резолвиться (`dig +short vacancify.ru`).
 2. **Файрвол.** Открой только SSH, 80 и 443:
    ```bash
    ufw allow OpenSSH && ufw allow 80 && ufw allow 443/tcp && ufw allow 443/udp && ufw enable
@@ -31,13 +31,36 @@ Compose поднимает PostgreSQL, Redis, разовую миграцию с
    git clone <репозиторий> vacancy-hub && cd vacancy-hub
    cp .env.example .env
    ```
-   В `.env` впиши `DOMAIN`, `ACME_EMAIL`, `CONTACT_EMAIL`, ключи источников. Задай случайный `POSTGRES_PASSWORD` (`openssl rand -base64 32 | tr -d '/+='`). Пароль задаётся до первого запуска: потом Postgres его не перечитывает.
+   В `.env` впиши `DOMAIN=vacancify.ru`, `ACME_EMAIL`, `CONTACT_EMAIL`, ключи источников, `TELEGRAM_BOT_TOKEN` и `TELEGRAM_BOT_USERNAME`, при желании `ANTHROPIC_API_KEY`. Задай случайный `POSTGRES_PASSWORD` (`openssl rand -base64 32 | tr -d '/+='`). Пароль задаётся до первого запуска: потом Postgres его не перечитывает.
 4. **Запуск:** `make prod-up`. Это `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`. Состояние и healthcheck смотри через `make prod-ps`, логи — через `make prod-logs`.
 5. **Проверка источников с этого сервера** — до того, как звать людей. Часть источников может не отвечать IP другой страны (на нашем сервере это не проверялось):
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.prod.yml exec api python -m app.ingest.cli --city moscow --max 20
-   curl -s https://example.ru/api/sources
+   curl -s https://vacancify.ru/api/sources
    ```
+6. **Профиль бота** (имя, описание, команды, аватарка) — один раз:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.prod.yml exec api python -m app.bot.setup
+   ```
+   Картинку приветствия (`backend/app/bot/assets/welcome.png`) загрузи в @BotFather вручную — Bot API её не принимает.
+7. **Проверка снаружи:** открой https://vacancify.ru, поищи что-нибудь, подпишись на поиск в Telegram. Вставь ссылку на сайт в любой мессенджер — должно появиться превью с картинкой.
+
+### Чек-лист перед запуском
+
+Сделано в коде:
+- HTTPS и заголовки безопасности (Caddy), API без `/docs` в продакшене, порты API и сайта закрыты снаружи;
+- лимиты частоты по IP: перевод — 20 в час, ссылка на подписку — 30 в час (счётчики в памяти, IP не сохраняются), плюс дневной лимит переводов `TRANSLATE_DAILY_LIMIT`;
+- SEO: `robots.txt`, `sitemap.xml`, Open Graph-превью (`app/opengraph-image.png`), адрес сайта берётся из `DOMAIN`;
+- свои страницы 404 и ошибки, политика конфиденциальности `/privacy`;
+- ежедневные бэкапы, healthcheck всех сервисов.
+
+Нужно сделать владельцу (кодом не решается):
+- **VPS** — см. требования выше; **DNS** на reg.ru — шаг 1;
+- **внешний мониторинг** `https://vacancify.ru/api/health` (UptimeRobot, Better Stack — см. «Мониторинг»);
+- **копия бэкапов вне сервера** — снапшоты у хостера или `rclone`;
+- **лимиты расходов** в кабинетах Apify и Anthropic (Billing → limit), чтобы ошибка или наплыв не съели бюджет;
+- **юридическое:** условия Jooble (ToS так и не нашли, ключ — партнёрский), текст `/privacy`, Indeed и LinkedIn через Apify (см. «Юридические риски»);
+- **старый бот** @VacancyHub_agent можно удалить в @BotFather (`/deletebot`).
 
 Что меняет `docker-compose.prod.yml`:
 - **`ENV=prod`** — у API нет `/docs` и `/openapi.json`, CORS разрешён только для `https://DOMAIN`.
@@ -56,7 +79,7 @@ make prod-restore FILE=backups/vacancy_hub-20261025-030000.dump  # замени�
 
 ### Мониторинг
 
-- **`/api/health`** выполняет `SELECT 1` в базе. Ответ 200 — API и база живы, при ошибке приходит 5xx. Подключи этот адрес (`https://example.ru/api/health`) к бесплатному внешнему мониторингу — UptimeRobot, Better Stack или аналогам. Проверка раз в 5 минут, уведомления в Telegram или на почту.
+- **`/api/health`** выполняет `SELECT 1` в базе. Ответ 200 — API и база живы, при ошибке приходит 5xx. Подключи этот адрес (`https://vacancify.ru/api/health`) к бесплатному внешнему мониторингу — UptimeRobot, Better Stack или аналогам. Проверка раз в 5 минут, уведомления в Telegram или на почту.
 - **Healthcheck в compose** есть у всех сервисов: у воркера — `arq --check` (он отмечается в Redis раз в минуту), у сайта — запрос страницы. `make prod-ps` покажет `unhealthy`. Сам Docker нездоровый контейнер не перезапускает: перезапуск случается только при падении процесса.
 - **`/api/sources`** — свежесть и ошибки по каждому источнику (см. «Метрики и логи»). Если источник `degraded`, обычно сменился формат ответа или истёк ключ.
 

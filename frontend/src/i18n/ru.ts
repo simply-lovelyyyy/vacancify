@@ -96,6 +96,8 @@ export const ru = {
     notFoundTitle: "Вакансию не нашли",
     notFoundBody: "Возможно, её уже закрыли. Бывает — зато есть другие.",
     backToSearch: "К поиску",
+    pageNotFoundTitle: "Такой страницы нет",
+    pageNotFoundBody: "Может, ссылка с опечаткой. Зато вакансии на месте.",
   },
   card: {
     salaryUnknown: "Зарплата не указана",
