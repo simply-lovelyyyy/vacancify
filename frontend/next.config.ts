@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
+  // Не дописывать в AGENTS.md правило, по которому AI-агенты сами обновляют Next.js
+  experimental: { agentUpgrade: false },
   turbopack: {
     rules: {
       "*.css": {
